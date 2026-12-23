@@ -103,7 +103,7 @@ let onlineSession=null;
   <form class="auth-box" id="authForm">
     <div class="eyebrow">ekonomik istasyon // online</div>
     <h2>Hesabına giriş yap</h2>
-    <p>Her hesap kendi verisiyle yüklenir. Giriş yap, kayıt ol veya şifreni sıfırla.</p>
+    <p>Oturumun cihazda açık kalır ve her hesap kendi verisini saklar.</p>
     <input class="field" id="authEmail" type="email" autocomplete="email" placeholder="E-posta">
     <input class="field" id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Şifre">
     <input class="field" id="authUsername" maxlength="20" placeholder="Kullanıcı adı (kayıtta gerekli)">
@@ -124,7 +124,7 @@ let onlineSession=null;
 <main class="app">
   <header>
     <div>
-      <div class="eyebrow">mobil ekonomi simülasyonu // v2</div>
+      <div class="eyebrow">mobil ekonomi simülasyonu // v3</div>
       <h1>Ekonomi<br>İmparatorluğu</h1>
     </div>
     <div class="wallet"><small>nakit</small><strong id="money">₺10.000</strong></div>
@@ -272,15 +272,25 @@ function createMathQuestion(){
 function button(text,action,disabled=false,extra=''){
   return `<button class="action ${extra}" type="button" data-action="${action}" ${disabled?'disabled':''}>${text}</button>`;
 }
+
 async function remoteSave(){
-  if(!onlineSession)return;
+  if(!onlineSession)return false;
   try{
-    await supabaseClient.from('game_states').upsert(
+    const res=await supabaseClient.from('game_states').upsert(
       {user_id:onlineSession.user.id,data:normalizeState(state),updated_at:new Date().toISOString()},
       {onConflict:'user_id'}
     );
-  }catch(_){}
+    if(res.error){
+      log(`Bulut kayıt hatası: ${res.error.message}`);
+      return false;
+    }
+    return true;
+  }catch(err){
+    log(`Bulut kayıt hatası: ${err?.message||'Bilinmiyor'}`);
+    return false;
+  }
 }
+
 async function setTargetMoney(targetIdentifier,amount){
   const cleanTarget=String(targetIdentifier||'').trim();
   const rawNum=Number(amount);
@@ -319,6 +329,7 @@ async function setTargetMoney(targetIdentifier,amount){
     log(`Admin: ${targetProfile.username||targetProfile.id} bakiyesi ${fmt(targetMoney)} yapıldı.`);
   }
 }
+
 async function loadOnlineState(session){
   if(!session?.user)return;
   onlineSession=session;
@@ -326,9 +337,10 @@ async function loadOnlineState(session){
   const user=session.user;
   state=defaultState();
   onlineProfile=null;
+  let hasLocalBackup=false;
   try{
     const cached=JSON.parse(localStorage.getItem(storageKeyForUser(user.id))||'null');
-    if(cached)state=normalizeState(cached);
+    if(cached&&typeof cached==='object'){state=normalizeState(cached);hasLocalBackup=true;}
   }catch(_){}
   try{
     const profileResult=await supabaseClient.from('profiles').select('*').eq('id',user.id).maybeSingle();
@@ -344,16 +356,23 @@ async function loadOnlineState(session){
       state.name=username;
     }
     const game=await supabaseClient.from('game_states').select('data').eq('user_id',user.id).maybeSingle();
-    if(game.data&&game.data.data){
+    if(game.error){
+      log(`Bulut okuma hatası: ${game.error.message}`);
+    }else if(game.data&&game.data.data){
       state=normalizeState(game.data.data);
       state.name=onlineProfile?.username||state.name;
+    }else if(hasLocalBackup){
+      await remoteSave();
     }
-  }catch(_){}
+  }catch(err){
+    log(`Bağlantı hatası: ${err?.message||'Bilinmiyor'}`);
+  }
   save();
   if($('onlineUser'))$('onlineUser').innerHTML=`${safeText(onlineProfile?.username||state.name)} <span class="role-tag">${roleLabel(onlineProfile)}</span>`;
   render();
   startRealtime();
 }
+
 async function signIn(){
   const email=$('authEmail').value.trim(),password=$('authPassword').value;
   if(!email||!password){showAuthMessage('E-posta ve şifre gerekli.');return;}
@@ -387,7 +406,7 @@ async function saveRecoveredPassword(){
 function startRealtime(){
   try{
     if(chatChannel){supabaseClient.removeChannel(chatChannel);chatChannel=null;}
-    chatChannel=supabaseClient.channel('online-chat-v2')
+    chatChannel=supabaseClient.channel('online-chat-v3')
       .on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(current==='chat')loadGlobalChat(true);})
       .on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>{if(current==='dm')loadDms(true);})
       .subscribe();
@@ -530,11 +549,9 @@ function renderView(){
 async function handleAction(name){
   if(name==='signout'){
     adminUnlocked=false;recoveryMode=false;
-    const prevUid=onlineSession?.user?.id;
     try{await supabaseClient.auth.signOut();}catch(_){}
     onlineSession=null;onlineProfile=null;
     state=defaultState();
-    if(prevUid){try{localStorage.removeItem(storageKeyForUser(prevUid));}catch(_){}}
     syncAdminAccess();render();
     if($('authScreen'))$('authScreen').style.display='grid';
     return;
