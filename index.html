@@ -134,7 +134,7 @@ let onlineSession=null;
     <section class="main">
       <div class="online-bar">
         <i class="online-dot"></i>
-        <span id="onlineUser">online hesap</span>
+        <span><span id="onlineUser">online hesap</span><br><small id="saveStatus"></small></span>
         <button class="action" type="button" data-action="signout">Çıkış yap</button>
       </div>
 
@@ -188,7 +188,9 @@ let onlineSession=null;
 const STORAGE_PREFIX='ekonomik-istasyon';
 const ADMIN_PASS_KEY='ekonomik_istasyon_admin_pin';
 const DEFAULT_ADMIN_PIN='123456';
-if(!localStorage.getItem(ADMIN_PASS_KEY))localStorage.setItem(ADMIN_PASS_KEY,DEFAULT_ADMIN_PIN);
+const memoryStore={};
+const readStore=k=>{try{return localStorage.getItem(k)??memoryStore[k]??null;}catch(_){return memoryStore[k]??null;}};
+const writeStore=(k,v)=>{memoryStore[k]=v;try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
 
 const defaultState=()=>({
   money:10000,raw:0,iron:0,parts:0,machinery:0,goods:0,factories:0,land:0,factoryWear:0,
@@ -227,17 +229,34 @@ let chatChannel=null,isSendingChat=false,recoveryMode=false;
 const $=id=>document.getElementById(id);
 const fmt=n=>'₺'+Math.floor(Number(n)||0).toLocaleString('tr-TR');
 const storageKeyForUser=uid=>`${STORAGE_PREFIX}:${uid||'guest'}`;
+// KAYIT DURUMU
+let ready=false,loadedUser=null,loadingUser=null,dirty=false,changeNo=0,cloudStamp=null,savingPromise=null;
+// Telefona yedek: state + hangi bulut sürümüne dayandığı + gönderilmemiş değişiklik var mı
 const save=()=>{
-  try{
-    const uid=onlineSession?.user?.id||'guest';
-    localStorage.setItem(storageKeyForUser(uid),JSON.stringify(state));
-  }catch(_){}
+  if(!ready||!loadedUser)return;
+  writeStore(storageKeyForUser(loadedUser),JSON.stringify({v:2,state,stamp:cloudStamp,dirty}));
 };
+const readCache=uid=>{
+  try{
+    const c=JSON.parse(readStore(storageKeyForUser(uid))||'null');
+    if(!c||typeof c!=='object')return null;
+    return c.v===2?c:{state:c,stamp:null,dirty:false};
+  }catch(_){return null;}
+};
+function setStatus(text,ok=true){
+  const el=$('saveStatus');if(!el)return;
+  el.textContent=text;el.style.color=ok?'var(--green)':'var(--red)';
+}
+// Her oyun değişikliğinden sonra çağrılır
+function commit(){
+  if(!ready)return Promise.resolve(false);
+  dirty=true;changeNo++;save();
+  return flush();
+}
 const safeText=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const founderName=n=>String(n||'').trim().toLowerCase()==='didobeyy';
-const canAccessAdmin=()=>Boolean(onlineSession&&(onlineProfile?.role==='founder'||founderName(onlineProfile?.username)||founderName(state.name)));
-const roleLabel=p=>p?.role==='founder'||founderName(p?.username)?'KURUCU':p?.role==='test'?'TEST':'';
-const getAdminPin=()=>localStorage.getItem(ADMIN_PASS_KEY)||DEFAULT_ADMIN_PIN;
+const canAccessAdmin=()=>Boolean(onlineSession&&onlineProfile?.role==='founder');
+const roleLabel=p=>p?.role==='founder'?'KURUCU':p?.role==='test'?'TEST':'';
+const getAdminPin=()=>readStore(ADMIN_PASS_KEY)||DEFAULT_ADMIN_PIN;
 
 function syncAdminAccess(){
   const allowed=canAccessAdmin();
@@ -247,6 +266,7 @@ function syncAdminAccess(){
 }
 function showAuthMessage(msg){if($('authMessage'))$('authMessage').textContent=msg||'';}
 function log(text){state.log.unshift(text);state.log=state.log.slice(0,8);save();renderSide();}
+const likeExact=t=>String(t).replace(/[\\%_]/g,'\\$&');
 function calcNetWorth(){
   const stockVal=Object.entries(state.stocks).reduce((s,[k,v])=>s+(Number(v)||0)*(Number(state.prices[k])||0),0);
   return state.money+state.land*1800+state.factories*3500+state.goods*45+state.iron*110+state.parts*320+state.machinery*1400+stockVal;
@@ -273,22 +293,58 @@ function button(text,action,disabled=false,extra=''){
   return `<button class="action ${extra}" type="button" data-action="${action}" ${disabled?'disabled':''}>${text}</button>`;
 }
 
-async function remoteSave(){
-  if(!onlineSession)return false;
-  try{
-    const res=await supabaseClient.from('game_states').upsert(
-      {user_id:onlineSession.user.id,data:normalizeState(state),updated_at:new Date().toISOString()},
-      {onConflict:'user_id'}
-    );
-    if(res.error){
-      log(`Bulut kayıt hatası: ${res.error.message}`);
-      return false;
-    }
-    return true;
-  }catch(err){
-    log(`Bulut kayıt hatası: ${err?.message||'Bilinmiyor'}`);
-    return false;
+async function readCloud(uid){
+  return supabaseClient.from('game_states').select('data,updated_at').eq('user_id',uid).maybeSingle();
+}
+function adoptCloud(row){
+  state=normalizeState(row.data||{});
+  state.name=onlineProfile?.username||state.name;
+  state.photo=onlineProfile?.photo_url||state.photo;
+  cloudStamp=row.updated_at;dirty=false;save();
+}
+async function writeCloud(){
+  const uid=loadedUser,sent=changeNo;
+  const row={user_id:uid,data:normalizeState(state),updated_at:new Date().toISOString()};
+  const res=cloudStamp
+    ?await supabaseClient.from('game_states').update(row).eq('user_id',uid).eq('updated_at',cloudStamp).select('updated_at')
+    :await supabaseClient.from('game_states').insert(row).select('updated_at');
+  if(uid!==loadedUser)return false;
+  if(!res.error&&res.data?.length){
+    cloudStamp=res.data[0].updated_at;
+    if(sent===changeNo)dirty=false;
+    save();return true;
   }
+  if(res.error&&res.error.code!=='23505')throw res.error;
+  // Buluttaki kayıt başka yerden değişmiş mi?
+  const now=await readCloud(uid);
+  if(now.error)throw now.error;
+  if(uid!==loadedUser)return false;
+  if(!now.data){cloudStamp=null;throw new Error('Kayıt yazılamadı, tekrar denenecek');}
+  if(now.data.updated_at===cloudStamp)throw new Error('Veritabanı güncellemeye izin vermiyor (RLS)');
+  adoptCloud(now.data);
+  log('Kayıt başka bir yerden değişmişti, güncel hali yüklendi.');
+  render();return true;
+}
+function flush(){
+  if(!ready||!dirty)return Promise.resolve(!dirty);
+  if(savingPromise)return savingPromise;
+  savingPromise=(async()=>{
+    try{
+      setStatus('Kaydediliyor...');
+      while(dirty&&ready){if(!await writeCloud())return false;}
+      setStatus('Buluta kaydedildi ✓');return true;
+    }catch(err){
+      setStatus(`Buluta kaydedilemedi: ${err?.message||'bağlantı yok'}`,false);return false;
+    }finally{savingPromise=null;}
+  })();
+  return savingPromise;
+}
+async function refreshFromCloud(){
+  if(!ready||dirty||savingPromise)return;
+  const uid=loadedUser,before=changeNo;
+  const res=await readCloud(uid);
+  if(uid!==loadedUser||before!==changeNo||res.error||!res.data||res.data.updated_at===cloudStamp)return;
+  adoptCloud(res.data);render();
 }
 
 async function setTargetMoney(targetIdentifier,amount){
@@ -300,7 +356,7 @@ async function setTargetMoney(targetIdentifier,amount){
   }
   const targetMoney=Math.max(0,Math.floor(rawNum));
   let targetProfile=null;
-  const byUser=await supabaseClient.from('profiles').select('id,username').ilike('username',cleanTarget).maybeSingle();
+  const byUser=await supabaseClient.from('profiles').select('id,username').ilike('username',likeExact(cleanTarget)).maybeSingle();
   if(byUser.data)targetProfile=byUser.data;
   else{
     const byId=await supabaseClient.from('profiles').select('id,username').eq('id',cleanTarget).maybeSingle();
@@ -311,10 +367,11 @@ async function setTargetMoney(targetIdentifier,amount){
     state.money=targetMoney;
     adminStatusMsg=`Kendi bakiyen ${fmt(targetMoney)} olarak ayarlandı.`;
     log(`Admin: Kendi bakiyen ${fmt(targetMoney)} yapıldı.`);
-    save();await remoteSave();
+    await commit();
     return;
   }
   const targetGame=await supabaseClient.from('game_states').select('data').eq('user_id',targetProfile.id).maybeSingle();
+  if(targetGame.error){adminStatusMsg=`Hedef kayıt okunamadı: ${targetGame.error.message}`;return;}
   const nextData=normalizeState(targetGame.data?.data||{});
   nextData.money=targetMoney;
   nextData.log=[`Admin (${state.name}) bakiyeni ${fmt(targetMoney)} olarak ayarladı.`,...nextData.log].slice(0,8);
@@ -324,7 +381,6 @@ async function setTargetMoney(targetIdentifier,amount){
   );
   if(up.error)adminStatusMsg=`Bakiye ayarlanamadı: ${up.error.message}`;
   else{
-    try{localStorage.setItem(storageKeyForUser(targetProfile.id),JSON.stringify(nextData));}catch(_){}
     adminStatusMsg=`${targetProfile.username||targetProfile.id} bakiyesi ${fmt(targetMoney)} yapıldı.`;
     log(`Admin: ${targetProfile.username||targetProfile.id} bakiyesi ${fmt(targetMoney)} yapıldı.`);
   }
@@ -333,44 +389,55 @@ async function setTargetMoney(targetIdentifier,amount){
 async function loadOnlineState(session){
   if(!session?.user)return;
   onlineSession=session;
-  if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='none';
   const user=session.user;
-  state=defaultState();
-  onlineProfile=null;
-  let hasLocalBackup=false;
+  if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='none';
+  // Token yenileme / sekmeye dönüş oyunu baştan yüklemesin
+  if(loadedUser===user.id||loadingUser===user.id)return;
+  loadingUser=user.id;ready=false;loadedUser=null;onlineProfile=null;
+  setStatus('Kayıt yükleniyor...');
+  const cache=readCache(user.id);
+  state=cache?normalizeState(cache.state):defaultState();
   try{
-    const cached=JSON.parse(localStorage.getItem(storageKeyForUser(user.id))||'null');
-    if(cached&&typeof cached==='object'){state=normalizeState(cached);hasLocalBackup=true;}
-  }catch(_){}
-  try{
-    const profileResult=await supabaseClient.from('profiles').select('*').eq('id',user.id).maybeSingle();
-    if(profileResult.data){
-      onlineProfile=profileResult.data;
-      state.name=profileResult.data.username||state.name;
-      state.bio=profileResult.data.bio||state.bio;
-      if(profileResult.data.photo_url)state.photo=profileResult.data.photo_url;
-    }else{
-      const username=(user.user_metadata&&user.user_metadata.username)||user.email.split('@')[0];
+    const prof=await supabaseClient.from('profiles').select('*').eq('id',user.id).maybeSingle();
+    if(prof.error)throw prof.error;
+    let profile=prof.data;
+    if(!profile){
+      const username=user.user_metadata?.username||user.email.split('@')[0];
       const created=await supabaseClient.from('profiles').insert({id:user.id,username}).select().single();
-      onlineProfile=created.data||{id:user.id,username,role:'user'};
-      state.name=username;
+      if(created.error)throw created.error;
+      profile=created.data;
     }
-    const game=await supabaseClient.from('game_states').select('data').eq('user_id',user.id).maybeSingle();
-    if(game.error){
-      log(`Bulut okuma hatası: ${game.error.message}`);
-    }else if(game.data&&game.data.data){
-      state=normalizeState(game.data.data);
-      state.name=onlineProfile?.username||state.name;
-    }else if(hasLocalBackup){
-      await remoteSave();
+    const game=await readCloud(user.id);
+    if(game.error)throw game.error;
+    if(loadingUser!==user.id)return;
+    onlineProfile=profile;loadedUser=user.id;
+    const row=game.data;
+    if(row&&!(cache?.dirty&&cache.stamp===row.updated_at)){
+      state=normalizeState(row.data||{});cloudStamp=row.updated_at;dirty=false;
+    }else{
+      cloudStamp=row?row.updated_at:null;dirty=true;changeNo++;
     }
+    state.name=profile.username||state.name;
+    state.bio=profile.bio||state.bio;
+    state.photo=profile.photo_url||state.photo;
+    ready=true;loadingUser=null;save();
+    setStatus('Buluta kaydedildi ✓');
+    flush();startRealtime();
   }catch(err){
-    log(`Bağlantı hatası: ${err?.message||'Bilinmiyor'}`);
+    if(loadingUser!==user.id)return;
+    loadingUser=null;
+    // Okuyamadan asla üstüne yazma; tekrar dene
+    setStatus(`Kayıt yüklenemedi: ${err?.message||'bağlantı yok'}. Tekrar denenecek.`,false);
+    setTimeout(()=>{if(onlineSession?.user?.id===user.id)loadOnlineState(onlineSession);},5000);
   }
-  save();
   if($('onlineUser'))$('onlineUser').innerHTML=`${safeText(onlineProfile?.username||state.name)} <span class="role-tag">${roleLabel(onlineProfile)}</span>`;
   render();
-  startRealtime();
+}
+function resetLocalSession(){
+  ready=false;loadedUser=null;loadingUser=null;dirty=false;cloudStamp=null;
+  onlineSession=null;onlineProfile=null;adminUnlocked=false;adminStatusMsg='';current='overview';
+  state=defaultState();setStatus('');render();
+  if($('authScreen'))$('authScreen').style.display='grid';
 }
 
 async function signIn(){
@@ -503,7 +570,7 @@ async function uploadProfilePhoto(file){
       const res=await supabaseClient.from('profiles').update({photo_url:photo}).eq('id',onlineSession.user.id);
       if(res.error){log(`Fotoğraf hatası: ${res.error.message}`);return;}
       state.photo=photo;onlineProfile={...onlineProfile,photo_url:photo};
-      save();renderSide();
+      commit();renderSide();
       if(current==='chat')loadGlobalChat(true);
     };
     img.src=reader.result;
@@ -531,10 +598,10 @@ function renderView(){
   else if(current==='friends')html=`<h2>Arkadaşlar</h2><div class="chat-input"><input class="field" id="friendSearch" placeholder="Kullanıcı adı">${button('Ara','searchfriends')}</div><div id="friendResults" class="grid"></div><h3>Arkadaş listen</h3><div id="friendsList" class="grid"></div>`;
   else if(current==='dm')html=`<h2>DM</h2><div class="chat-list" id="dmList"></div><input class="field" id="dmUser" placeholder="Alıcı kullanıcı adı"><div class="chat-input"><input class="field" id="dmInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','senddm')}</div>`;
   else if(current==='chat')html=`<h2>Genel Chat</h2><div class="chat-list" id="chatList"></div><div class="chat-input"><input class="field" id="globalInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','sendglobal')}</div>`;
-  else if(current==='profile')html=`<h2>Profil</h2><div class="card"><input class="field" id="nameInput" value="${safeText(state.name)}" maxlength="20" placeholder="Kullanıcı adı"><input class="field" id="companyInput" value="${safeText(state.company)}" maxlength="24" placeholder="Şirket adı"><textarea class="field" id="bioInput" maxlength="120" placeholder="Biyografi">${safeText(state.bio)}</textarea><input class="profile-photo" id="photoInput" type="file" accept="image/*">${button('Profili kaydet','saveprofile')}</div><div class="card" style="margin-top:10px"><h3>Şifre değiştir</h3><input class="field" id="profileNewPass" type="password" minlength="6" placeholder="Yeni şifre">${button('Güncelle','profile-changepass')}</div><div class="card" style="margin-top:10px"><h3>Hesap sil</h3>${deletePending?'<input class="field" id="deleteInput" placeholder="ONAYLA yaz"><div class="choice-row">'+button('Kalıcı sil','confirmdelete',false,'danger')+button('Vazgeç','canceldelete')+'</div>':button('Hesabı sil','deleteaccount',false,'danger')}</div>`;
+  else if(current==='profile')html=`<h2>Profil</h2><div class="card"><input class="field" id="nameInput" value="${safeText(state.name)}" maxlength="20" placeholder="Kullanıcı adı"><input class="field" id="companyInput" value="${safeText(state.company)}" maxlength="24" placeholder="Şirket adı"><textarea class="field" id="bioInput" maxlength="120" placeholder="Biyografi">${safeText(state.bio)}</textarea><input class="profile-photo" id="photoInput" type="file" accept="image/*">${button('Profili kaydet','saveprofile')}</div><div class="card" style="margin-top:10px"><h3>Şifre değiştir</h3><input class="field" id="profileNewPass" type="password" minlength="6" placeholder="Yeni şifre">${button('Güncelle','profile-changepass')}</div><div class="card" style="margin-top:10px"><h3>Oyunu sıfırla</h3>${deletePending?'<input class="field" id="deleteInput" placeholder="ONAYLA yaz"><div class="choice-row">'+button('Kalıcı sıfırla','confirmdelete',false,'danger')+button('Vazgeç','canceldelete')+'</div>':button('Oyunu sıfırla','deleteaccount',false,'danger')}</div>`;
   else if(current==='admin'){
     if(!canAccessAdmin())html=`<h2>Yetkisiz Erişim</h2><div class="empty">Admin yetkin yok.</div>`;
-    else if(!adminUnlocked)html=`<h2>Admin Girişi</h2>${adminStatusMsg?`<div class="card"><p class="accent" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><input class="field" id="adminPinInput" type="password" placeholder="Özel admin şifresi"><div class="choice-row">${button('Paneli Aç','admin-unlock')}${button('Şifreyi Sıfırla','admin-resetpin')}</div></div>`;
+    else if(!adminUnlocked)html=`<h2>Admin Girişi</h2>${adminStatusMsg?`<div class="card"><p class="accent" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><input class="field" id="adminPinInput" type="password" placeholder="Özel admin şifresi">${button('Paneli Aç','admin-unlock')}</div>`;
     else html=`<h2>Admin Paneli</h2>${adminStatusMsg?`<div class="card"><p class="good" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><h3>Kendi Bakiye & Kaynak</h3><input class="field" id="adminMoneyInput" type="number" placeholder="Tutar (0, 10000, 100000)"><div class="choice-row">${button('+ Ekle','admin-addmoney')}${button('Ayarla','admin-setmoney')}</div><div class="choice-row" style="margin-top:8px">${button('+50 Ham & +20 Çelik','admin-addstock')}${button('+2 Fabrika & +2 Arsa','admin-addassets')}</div></div><div class="card"><h3>Herkesin Bakiyesini Ayarla</h3><input class="field" id="adminTargetUserInput" placeholder="Hedef kullanıcı adı veya ID"><input class="field" id="adminTargetMoneyInput" type="number" min="0" placeholder="Yeni bakiye (0, 10000, 100000)">${button('Bakiyeyi Ayarla','admin-settargetmoney')}</div><div class="card"><h3>Admin Şifresi</h3><input class="field" id="adminNewPinInput" type="text" maxlength="32" placeholder="Yeni admin şifresi"><div class="choice-row">${button('Kaydet','admin-setpin')}${button('Sıfırla','admin-resetpin')}</div></div><div class="card"><h3>Duyuru</h3><input class="field" id="adminAnnounceInput" maxlength="500" placeholder="Duyuru mesajı">${button('Gönder','admin-announce')}</div><div class="card"><h3>Kullanıcı Profilleri</h3><div class="row" style="margin-bottom:8px"><span>Kayıtlı kullanıcılar</span>${button('Yenile','admin-loadusers')}</div><div id="adminUsersList" class="grid"></div></div>`;
   }
   viewEl.innerHTML=html;
@@ -548,14 +615,14 @@ function renderView(){
 
 async function handleAction(name){
   if(name==='signout'){
-    adminUnlocked=false;recoveryMode=false;
-    try{await supabaseClient.auth.signOut();}catch(_){}
-    onlineSession=null;onlineProfile=null;
-    state=defaultState();
-    syncAdminAccess();render();
-    if($('authScreen'))$('authScreen').style.display='grid';
+    recoveryMode=false;
+    const ok=await flush();
+    if(!ok&&dirty&&!confirm('Son değişiklikler buluta gönderilemedi (bu cihazda saklı). Yine de çıkılsın mı?'))return;
+    try{await supabaseClient.auth.signOut({scope:'local'});}catch(_){}
+    resetLocalSession();
     return;
   }
+  if(!ready)return;
   if(name.startsWith('tab-')){current=name.slice(4);render();return;}
   if(name==='searchfriends'){await searchFriends();return;}
   if(name==='sendglobal'){await sendGlobal();return;}
@@ -578,11 +645,11 @@ async function handleAction(name){
     if(name==='admin-setpin'){
       const p=($('adminNewPinInput')?.value||'').trim();
       if(p.length<4)adminStatusMsg='En az 4 karakter gir.';
-      else{localStorage.setItem(ADMIN_PASS_KEY,p);adminStatusMsg='Admin şifresi güncellendi.';}
+      else{writeStore(ADMIN_PASS_KEY,p);adminStatusMsg='Admin şifresi güncellendi.';}
       render();return;
     }
-    if(name==='admin-resetpin'){localStorage.setItem(ADMIN_PASS_KEY,DEFAULT_ADMIN_PIN);adminStatusMsg='Şifre sıfırlandı.';render();return;}
     if(!adminUnlocked){adminStatusMsg='Önce şifre gir.';render();return;}
+    if(name==='admin-resetpin'){writeStore(ADMIN_PASS_KEY,DEFAULT_ADMIN_PIN);adminStatusMsg='Şifre sıfırlandı.';render();return;}
     if(name==='admin-addmoney'){const v=Number($('adminMoneyInput')?.value||0);state.money=Math.max(0,state.money+v);adminStatusMsg=`Nakdine ${fmt(v)} eklendi.`;}
     else if(name==='admin-setmoney'){const v=Math.max(0,Number($('adminMoneyInput')?.value||0));state.money=v;adminStatusMsg=`Nakdin ${fmt(v)} yapıldı.`;}
     else if(name==='admin-settargetmoney'){await setTargetMoney($('adminTargetUserInput')?.value,$('adminTargetMoneyInput')?.value);render();return;}
@@ -593,8 +660,8 @@ async function handleAction(name){
       if(msg&&onlineSession){await supabaseClient.from('global_messages').insert({sender_id:onlineSession.user.id,body:`[DUYURU] ${msg}`});$('adminAnnounceInput').value='';adminStatusMsg='Duyuru gönderildi.';}
     }
     else if(name==='admin-loadusers'){await loadAdminUsers();return;}
-    else if(name.startsWith('admin-makefounder:')){await supabaseClient.from('profiles').update({role:'founder'}).eq('id',name.split(':')[1]);await loadAdminUsers();return;}
-    save();await remoteSave();render();return;
+    else if(name.startsWith('admin-makefounder:')){const r=await supabaseClient.from('profiles').update({role:'founder'}).eq('id',name.split(':')[1]);if(r.error)log(`Rol hatası: ${r.error.message}`);await loadAdminUsers();return;}
+    commit();render();return;
   }
 
   if(name==='craft-iron'&&state.raw>=10&&state.factoryWear<100){state.raw-=10;const g=5+state.employees.worker;state.iron+=g;state.factoryWear=Math.min(100,state.factoryWear+Math.max(2,5-state.employees.manager));log(`${g} çelik üretildi.`);}
@@ -610,7 +677,7 @@ async function handleAction(name){
   else if(name==='buyland'&&state.money>=1800){state.money-=1800;state.land++;log('Arsa alındı.');}
   else if(name==='sellland'&&state.land>=1){const g=Math.round(1800*(state.zone==='Liman'?1.2:1));state.money+=g;state.land--;log(`Arsa ${fmt(g)} satıldı.`);}
   else if(name==='mathnew'){mathQuestion=createMathQuestion();render();return;}
-  else if(name==='mathcheck'){if(Number($('mathInput')?.value)===mathQuestion.answer){state.money+=50;log('+₺50 kazanıldı.');mathQuestion=createMathQuestion();}else log('Yanlış cevap.');}
+  else if(name==='mathcheck'){const a=($('mathInput')?.value||'').trim();if(a!==''&&Number(a)===mathQuestion.answer){state.money+=50;log('+₺50 kazanıldı.');mathQuestion=createMathQuestion();}else log('Yanlış cevap.');}
   else if(name.startsWith('apply-')){const c=name.slice(6);if(Math.random()<.6){state.job=c;log(`${c} kabul etti.`);}else log(`${c} reddetti.`);}
   else if(name.startsWith('buy-')){const s=name.slice(4),p=state.prices[s];if(p&&state.money>=p){state.money-=p;state.stocks[s]++;log(`${s} alındı.`);}}
   else if(name.startsWith('sell-')){const s=name.slice(5),p=state.prices[s];if(p&&state.stocks[s]>0){state.stocks[s]--;state.money+=p;log(`${s} satıldı.`);}}
@@ -628,18 +695,19 @@ async function handleAction(name){
     state.name=($('nameInput')?.value||'').trim()||'Girişimci';
     state.company=($('companyInput')?.value||'').trim()||'Yeni Şirket';
     state.bio=($('bioInput')?.value||'').trim();
-    if(onlineSession){await supabaseClient.from('profiles').update({username:state.name,bio:state.bio,photo_url:state.photo}).eq('id',onlineSession.user.id);onlineProfile={...onlineProfile,username:state.name,bio:state.bio};}
-    log('Profil güncellendi.');
+    const r=await supabaseClient.from('profiles').update({username:state.name,bio:state.bio,photo_url:state.photo}).eq('id',onlineSession.user.id);
+    if(r.error){state.name=onlineProfile.username;log(`Profil kaydedilemedi: ${r.error.message}`);}
+    else{onlineProfile={...onlineProfile,username:state.name,bio:state.bio};$('onlineUser').textContent=state.name;log('Profil güncellendi.');}
   }
   else if(name==='deleteaccount'){deletePending=true;render();return;}
   else if(name==='canceldelete'){deletePending=false;render();return;}
   else if(name==='confirmdelete'){
     if(($('deleteInput')?.value||'').trim().toUpperCase()==='ONAYLA'){
-      state=defaultState();deletePending=false;current='overview';save();await remoteSave();render();return;
+      const keep={name:state.name,bio:state.bio,photo:state.photo};state=Object.assign(defaultState(),keep);deletePending=false;current='overview';commit();render();return;
     }else log('ONAYLA yaz.');
   }
 
-  save();await remoteSave();render();
+  commit();render();
 }
 
 function bindActions(){document.querySelectorAll('[data-action]').forEach(btn=>{btn.onclick=()=>handleAction(btn.dataset.action);});}
@@ -651,23 +719,34 @@ $('saveNewPasswordBtn')?.addEventListener('click',e=>{e.preventDefault();saveRec
 $('authForm')?.addEventListener('submit',e=>{e.preventDefault();signIn();});
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='PASSWORD_RECOVERY'){recoveryMode=true;$('authScreen').style.display='grid';$('recoveryBox').style.display='block';showAuthMessage('Yeni şifreni belirle.');return;}
-  if(session)loadOnlineState(session);
-  else if(event==='SIGNED_OUT'&&!recoveryMode){onlineSession=null;onlineProfile=null;syncAdminAccess();$('authScreen').style.display='grid';}
+  // Supabase kilitlenmesin diye işlemler callback dışında yapılır
+  setTimeout(()=>{
+    if(event==='PASSWORD_RECOVERY'){recoveryMode=true;$('authScreen').style.display='grid';$('recoveryBox').style.display='block';showAuthMessage('Yeni şifreni belirle.');if(session)loadOnlineState(session);return;}
+    if(event==='SIGNED_OUT'){if(!recoveryMode)resetLocalSession();return;}
+    if(session)loadOnlineState(session);
+    else if(event==='INITIAL_SESSION'&&!recoveryMode)$('authScreen').style.display='grid';
+  },0);
 });
 
-(async()=>{
-  try{
-    const {data}=await supabaseClient.auth.getSession();
-    if(data?.session)await loadOnlineState(data.session);
-    else if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='grid';
-  }catch(_){if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='grid';}
-})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();flush();}else{flush();refreshFromCloud();}});
+window.addEventListener('pagehide',()=>{save();flush();});
+window.addEventListener('online',()=>flush());
+setInterval(()=>{if(dirty)flush();},10000);
+if(!writeStore('ekonomik-istasyon:test','1'))showAuthMessage('Bu tarayıcı veri saklamıyor. Siteyi normal tarayıcıda aç.');
 
 document.querySelectorAll('.tab').forEach(tab=>{tab.addEventListener('click',()=>{current=tab.dataset.tab;$('mainMenu').classList.remove('open');$('menuToggle').setAttribute('aria-expanded','false');render();});});
 $('menuToggle')?.addEventListener('click',()=>{const open=$('mainMenu').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',open);});
 
-setInterval(()=>{Object.keys(state.prices).forEach(k=>{state.prices[k]=Math.max(30,Math.round(state.prices[k]*(.92+Math.random()*.18)));});save();if(current==='market')render();},5000);
+const BASE_PRICES={DEM:120,TEK:260,GIDA:80};
+setInterval(()=>{
+  if(!ready)return;
+  Object.keys(state.prices).forEach(k=>{
+    const base=BASE_PRICES[k]||100,p=state.prices[k];
+    const next=p+(base-p)*.05+p*(Math.random()-.5)*.12;
+    state.prices[k]=Math.round(Math.min(base*2.5,Math.max(base*.4,next)));
+  });
+  save();if(current==='market')render();
+},5000);
 
 render();
 </script>
