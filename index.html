@@ -87,6 +87,89 @@ h1{font-size:clamp(28px,7vw,48px);line-height:.95;margin:6px 0 0}
 .tabs.menu .tab{width:100%;text-align:left;padding:13px 14px}
 @media(max-width:720px){.dashboard{grid-template-columns:1fr}.side{order:-1}.view{min-height:0}.wallet strong{font-size:20px}}
 @media(max-width:520px){.app{padding:12px 10px 24px}.dashboard{display:block}.side{margin-bottom:10px}.log{max-height:115px;grid-template-columns:1fr 1fr}.stats{gap:5px}.stock{grid-template-columns:1fr auto}.stock>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{font-size:16px;min-height:44px}}
+
+.firm,header svg,.quick,.bottom,.e-new{display:none}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.theme{background:none;border:2px solid var(--line);border-radius:14px;padding:6px;cursor:pointer;color:var(--text);font:13px system-ui}
+.theme.on{border-color:var(--green)}
+.prev{display:block;border-radius:9px;overflow:hidden;background:var(--b);padding-bottom:8px;margin-bottom:6px}
+.prev i{display:block;height:7px;margin:6px 8px 0;border-radius:4px;background:var(--c)}
+.prev .top{height:42px;padding-top:18px;margin:0;border-radius:0;background:var(--t)}
+.prev .money{height:12px;width:55%;background:var(--m)}
+.prev .btn{width:45%;background:var(--a)}
+.prev .fac{height:22px;width:60%;margin:0 0 0 auto;border-radius:0;background:var(--b);clip-path:polygon(0 100%,0 45%,25% 10%,25% 45%,50% 10%,50% 45%,75% 45%,75% 0,90% 0,90% 100%)}
+</style>
+<style id="skinModern">
+:root{--on:#101411;--bg:#101411;--panel:#101411;--panel2:#181d19;--line:#2b322b;--text:#f2f4ee;--muted:#9ba397;--green:#c8f560;--gold:#c8f560;--cyan:#c8f560;--red:#ff8a70}
+body,.view h2,.card h3{font-family:system-ui,-apple-system,Roboto,sans-serif}
+.app{max-width:520px;padding:18px 16px 96px}
+header{display:block;margin-bottom:6px}
+header h1{display:none}
+.eyebrow{color:var(--muted);font:13px system-ui;letter-spacing:0;text-transform:none}
+.wallet{text-align:left;margin-top:12px}
+.wallet strong,.wallet strong{font-size:clamp(40px,13vw,56px);color:var(--text);letter-spacing:-2px;line-height:1.15}
+.wallet small{font:13px system-ui}
+.dashboard{display:flex;flex-direction:column}
+.side{order:2;border:0;padding:0}
+.view{border:0;padding:0;background:none}
+.stats{grid-template-columns:repeat(3,1fr)}
+.stat{border:0;border-radius:16px}
+.stat span,.sub,.card p{font-family:system-ui}
+.card{border:0;border-radius:18px}
+.action,.field,.menu-toggle,.tabs.menu .tab,.online-bar{border-radius:999px;font-family:system-ui}
+textarea.field{border-radius:16px}
+.action{background:none;border-color:#424b41;color:var(--text);padding:11px 14px;font-size:13px}
+.action:not(:disabled):active{background:var(--green);color:#101411}
+.action.danger{color:var(--red);border-color:var(--red)}
+.tab.active{background:var(--green);border-color:var(--green)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.quick .action{padding:13px;font-size:14px}
+.quick .action:first-child{background:var(--green);border-color:var(--green);color:#101411}
+.factory{background:#f2f4ee;color:#101411;border-radius:20px;padding:16px;font:14px system-ui}
+.factory div.r{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #d8ddd1}
+.factory .bar{background:#d8ddd1}
+.factory .bar i{background:#101411}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;background:#101411;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.bottom button{background:none;border:0;color:var(--muted);font:12px system-ui;padding:12px 8px}
+.bottom button.on{color:var(--green);font-weight:700}
+
+.e-old{display:none}.e-new{display:block}</style>
+<style id="skinFab">
+
+.app{padding-top:0}
+header{background:var(--green);color:var(--on);margin:0 -16px 16px;padding:18px 18px 0;border-radius:0 0 24px 24px;overflow:hidden}
+header .eyebrow,.wallet strong,.wallet small{color:var(--on)}
+.firm{display:flex;justify-content:space-between;gap:8px;font:600 13px system-ui}
+header svg{display:block;width:100%;margin-top:4px}
+.smoke{animation:smoke 3s linear infinite}.smoke.two{animation-delay:1.5s}
+@keyframes smoke{to{transform:translateY(-24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.smoke{animation:none}}
+.chain{display:flex;justify-content:space-between;align-items:center;text-align:center;font:12px system-ui;color:var(--muted)}
+.chain b{display:block;font-size:26px;font-weight:500;color:var(--text)}
+.chain i{font-style:normal;color:var(--green);font-size:20px}
+.craft{width:100%;margin-top:16px;padding:14px!important;font-size:15px!important}
+.craft:not(:disabled){background:var(--green);color:var(--on);border-color:var(--green)}
+.ticker{display:flex;justify-content:space-between;font:13px system-ui;border-top:1px dashed var(--line);margin-top:16px;padding-top:12px}
+
+.e-new{display:none}
+@media(min-width:900px){header{margin:0 0 20px;border-radius:24px;padding:20px 24px 0;display:grid;grid-template-columns:1fr minmax(0,440px);column-gap:24px;align-items:end}header>div{grid-column:1;padding-bottom:20px}header>.firm{grid-row:1;justify-content:flex-start;gap:20px}header>.wallet{grid-row:2}header>svg{grid-column:2;grid-row:1/span 2;margin:0}header>.eyebrow{display:none}}</style>
+<style id="skinGri">:root{--bg:#141716;--panel:#141716;--panel2:#1c201e;--line:#343a36;--text:#e6e8e4;--muted:#959c96;--green:#9fae9b;--gold:#9fae9b;--cyan:#9fae9b;--red:#cf9a8c;--on:#161a17}</style>
+<style id="desktop">
+@media(min-width:900px){
+  .app{max-width:1280px;padding:24px 28px 40px}
+  .dashboard{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+  .side{order:2;margin:0}
+  .main{display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:repeat(4,auto) 1fr;column-gap:20px;align-content:start}
+  .main>*{grid-column:2}
+  .menu-toggle,.bottom{display:none}
+  .main>.tabs.menu{display:flex;grid-column:1;grid-row:1/span 5;align-self:start;margin:0;gap:4px}
+  .tabs.menu .tab{padding:9px 14px}
+  .view{align-self:start}
+  .view .grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+  #view[data-screen="overview"] .grid,#view[data-screen="market"] .grid{grid-template-columns:1fr}
+  .view>.card,.view>.factory,.view>.chain,.view>.craft,.view>.ticker,.view>.chat-list,.view>.chat-input{max-width:680px}
+  .themes{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -124,10 +207,13 @@ let onlineSession=null;
 <main class="app">
   <header>
     <div>
-      <div class="eyebrow">mobil ekonomi simülasyonu // v3</div>
+      <div class="eyebrow e-old">mobil ekonomi simülasyonu // v3</div><div class="eyebrow e-new">Ekonomi İmparatorluğu</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
       <h1>Ekonomi<br>İmparatorluğu</h1>
     </div>
     <div class="wallet"><small>nakit</small><strong id="money">₺10.000</strong></div>
+<svg viewBox="0 0 320 110" aria-hidden="true"><g id="smoke"><circle class="smoke" cx="232" cy="30" r="7" fill="var(--on)"/><circle class="smoke two" cx="272" cy="36" r="5" fill="var(--on)"/></g>
+<path d="M30 110V70l40-24v24l40-24v24l40-24v24h60V40h16v70zM262 110V46h18v64z" fill="var(--on)"/>
+<g fill="var(--green)"><path d="M46 84h14v10H46zM72 84h14v10H72zM98 84h14v10H98zM124 84h14v10h-14zM168 84h22v26h-22z"/></g></svg>
   </header>
 
   <div class="dashboard">
@@ -144,7 +230,9 @@ let onlineSession=null;
         <div class="stat"><span>arsa</span><strong id="land">0</strong></div>
       </div>
 
-      <button class="menu-toggle" type="button" id="menuToggle" aria-expanded="false">Şirket menüsü</button>
+      <div class="quick"><button class="action" type="button" data-action="tab-factory">Üretim yap</button><button class="action" type="button" data-action="tab-sell">Satış yap</button></div>
+
+      <button class="menu-toggle" type="button" id="menuToggle" aria-expanded="false">Tüm bölümler</button>
       <nav class="tabs menu" id="mainMenu">
         <button class="tab active" data-tab="overview">Şirket</button>
         <button class="tab" data-tab="factory">Fabrika</button>
@@ -182,6 +270,7 @@ let onlineSession=null;
       <div class="log" id="log"></div>
     </aside>
   </div>
+<nav class="bottom"><button type="button" data-action="tab-overview" data-nav="overview">Şirket</button><button type="button" data-action="tab-factory" data-nav="factory">Üretim</button><button type="button" data-action="tab-market" data-nav="market">Borsa</button><button type="button" data-action="tab-chat" data-nav="chat">Sohbet</button><button type="button" data-action="tab-profile" data-nav="profile">Profil</button></nav>
 </main>
 
 <script>
@@ -273,6 +362,8 @@ function calcNetWorth(){
 }
 function renderSide(){
   if($('money'))$('money').textContent=fmt(state.money);
+  $('firmName').textContent=state.company;$('firmZone').textContent=state.zone+' bölgesi';
+  $('smoke').style.display=state.factories?'':'none';
   if($('factories'))$('factories').textContent=state.factories;
   if($('land'))$('land').textContent=state.land;
   if($('sideName'))$('sideName').textContent=state.name;
@@ -482,7 +573,7 @@ function startRealtime(){
 function scrollChatToBottom(el){if(el)requestAnimationFrame(()=>{el.scrollTop=el.scrollHeight;});}
 async function loadGlobalChat(shouldScroll=false){
   const list=$('chatList');if(!list||!onlineSession)return;
-  const result=await supabaseClient.from('global_messages').select('id,body,created_at,sender_id').order('created_at',{ascending:false}).limit(50);
+  const result=await supabaseClient.from('global_messages').select('*').order('created_at',{ascending:false}).limit(50);
   if(result.error){list.innerHTML=`<div class="empty">${safeText(result.error.message)}</div>`;return;}
   const messages=[...(result.data||[])].reverse();
   const ids=[...new Set(messages.map(m=>m.sender_id).filter(Boolean))];
@@ -491,9 +582,23 @@ async function loadGlobalChat(shouldScroll=false){
   list.innerHTML=messages.map(m=>{
     const p=profileMap.get(m.sender_id)||(m.sender_id===onlineSession.user.id?onlineProfile:null);
     const avatar=p?.photo_url?`<img class="chat-avatar" src="${safeText(p.photo_url)}" alt="">`:'<span class="chat-avatar"></span>';
-    return `<div class="chat-message"><div class="chat-author">${avatar}<strong>${safeText(p?.username||'kullanıcı')}</strong><span class="role-tag">${roleLabel(p)}</span></div><small>${safeText(m.body)}</small></div>`;
+    return `<div class="chat-message"><div class="chat-author">${avatar}<strong>${safeText(p?.username||'kullanıcı')}</strong><span class="role-tag">${roleLabel(p)}</span>${canAccessAdmin()&&!m.deleted_reason?`<button class="action danger" type="button" style="margin-left:auto;padding:3px 9px" data-chatdel="${safeText(m.id)}">Sil</button>`:''}</div><small>${m.deleted_reason?`<em>Bu mesaj silindi. Gerekçe: ${safeText(m.deleted_reason)}</em>`:safeText(m.body)}</small></div>`;
   }).join('')||'<div class="empty">Henüz mesaj yok.</div>';
+  list.querySelectorAll('[data-chatdel]').forEach(b=>{b.onclick=()=>deleteMessage(b.dataset.chatdel);});
   if(shouldScroll)scrollChatToBottom(list);
+}
+async function deleteMessage(id){
+  if(!canAccessAdmin())return;
+  const reason=(prompt('Silme gerekçesi:')||'').trim();
+  if(!reason)return;
+  const r=await supabaseClient.from('global_messages').update({body:'-',deleted_reason:reason.slice(0,200)}).eq('id',id).select('id');
+  if(r.error||!r.data?.length)alert(`Silinemedi: ${r.error?.message||'veritabanı izin vermedi (chat.sql çalıştırıldı mı?)'}`);
+  await loadGlobalChat();
+}
+async function clearChat(){
+  if(!confirm('Genel chatteki TÜM mesajlar kalıcı olarak silinsin mi?'))return;
+  const r=await supabaseClient.from('global_messages').delete().not('id','is',null).select('id');
+  adminStatusMsg=r.error?`Chat sıfırlanamadı: ${r.error.message}`:r.data.length?`Genel chat sıfırlandı (${r.data.length} mesaj).`:'Hiç mesaj silinmedi. Chat boş olabilir ya da chat.sql çalıştırılmamış.';
 }
 async function sendGlobal(){
   if(isSendingChat)return;
@@ -578,11 +683,29 @@ async function uploadProfilePhoto(file){
   reader.readAsDataURL(file);
 }
 
+const THEMES={
+  klasik:{ad:'Klasik',c:'--b:#0b0d10;--t:#0b0d10;--m:#ffd166;--a:#61d8e5;--c:#252b36',css:[]},
+  limon:{ad:'Limon',c:'--b:#101411;--t:#101411;--m:#f2f4ee;--a:#c8f560;--c:#f2f4ee',css:['skinModern']},
+  fabrika:{ad:'Limon Fabrika',c:'--b:#101411;--t:#c8f560;--m:#f2f4ee;--a:#c8f560;--c:#2b322b',css:['skinModern','skinFab'],fab:true},
+  gri:{ad:'Gri Yeşil',c:'--b:#141716;--t:#9fae9b;--m:#e6e8e4;--a:#9fae9b;--c:#343a36',css:['skinModern','skinFab','skinGri'],fab:true}
+};
+const THEME_KEY='ekonomik-istasyon:tema';
+let theme=THEMES[readStore(THEME_KEY)]?readStore(THEME_KEY):'klasik';
+function applyTheme(key){
+  if(!THEMES[key])return;
+  theme=key;writeStore(THEME_KEY,key);
+  ['skinModern','skinFab','skinGri'].forEach(id=>{$(id).disabled=!THEMES[key].css.includes(id);});
+  document.querySelector('meta[name="theme-color"]').content=THEMES[key].c.split(';')[1].split(':')[1];
+}
+const themePicker=()=>`<div class="card" style="margin-bottom:10px"><h3>Temalar</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme ${k===theme?'on':''}" data-action="theme-${k}" aria-pressed="${k===theme}"><span class="prev" style="${t.c}" aria-hidden="true"><i class="top">${t.fab?'<i class="fac"></i>':''}</i><i class="money"></i><i></i><i></i><i class="btn"></i></span>${t.ad}${k===theme?' ✓':''}</button>`).join('')}</div></div>`;
 function renderView(){
   const viewEl=$('view');if(!viewEl)return;
   viewEl.dataset.screen=current;
   let html='';
-  if(current==='overview')html=`<h2>Şirket merkezi</h2><p class="sub">Üretim zincirini yönet, hammaddeyi işlenmiş ürüne çevir.</p><div class="grid"><article class="card"><h3>Depo & Envanter</h3><div class="row"><span>Hammadde</span><strong>${state.raw} ton</strong></div><div class="bar"><i style="width:${Math.min(100,state.raw/2)}%"></i></div><div class="row"><span>İşlenmiş Çelik</span><strong>${state.iron} blok</strong></div><div class="bar"><i style="width:${Math.min(100,state.iron*5)}%"></i></div><div class="row"><span>Makine Parçası</span><strong>${state.parts} set</strong></div><div class="bar"><i style="width:${Math.min(100,state.parts*10)}%"></i></div><div class="row"><span>Ağır Sanayi Aracı</span><strong>${state.machinery} adet</strong></div><div class="bar"><i style="width:${Math.min(100,state.machinery*20)}%"></i></div></article></div>`;
+  if(current==='overview'&&theme==='klasik')html=`<h2>Şirket merkezi</h2><p class="sub">Üretim zincirini yönet, hammaddeyi işlenmiş ürüne çevir.</p><div class="grid"><article class="card"><h3>Depo & Envanter</h3><div class="row"><span>Hammadde</span><strong>${state.raw} ton</strong></div><div class="bar"><i style="width:${Math.min(100,state.raw/2)}%"></i></div><div class="row"><span>İşlenmiş Çelik</span><strong>${state.iron} blok</strong></div><div class="bar"><i style="width:${Math.min(100,state.iron*5)}%"></i></div><div class="row"><span>Makine Parçası</span><strong>${state.parts} set</strong></div><div class="bar"><i style="width:${Math.min(100,state.parts*10)}%"></i></div><div class="row"><span>Ağır Sanayi Aracı</span><strong>${state.machinery} adet</strong></div><div class="bar"><i style="width:${Math.min(100,state.machinery*20)}%"></i></div></article></div>`;
+  else if(current==='overview'&&theme==='limon')html=`<div class="factory"><div class="r" style="border:0;padding-top:0"><b>${state.factories?state.factories+' fabrika':'Henüz fabrikan yok'}</b><b>${state.factories?'%'+(100-state.factoryWear)+' sağlam':''}</b></div><div class="bar"><i style="width:${state.factories?100-state.factoryWear:0}%"></i></div>${[['Hammadde',state.raw+' ton'],['Çelik',state.iron+' blok'],['Parça',state.parts+' set'],['Araç',state.machinery+' adet']].map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join('')}</div>`;
+  else if(current==='overview')html=`<p class="sub">Üretim hattı${state.factories?' · %'+(100-state.factoryWear)+' sağlam':' · henüz fabrikan yok'}</p><div class="chain">${[[state.raw,'ham'],[state.iron,'çelik'],[state.parts,'parça'],[state.machinery,'araç']].map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('<i>»</i>')}</div>${state.factories?button('Çelik erit (10 ham)','craft-iron',state.raw<10||state.factoryWear>=100,'craft'):button('Fabrika kurmaya git','tab-factory',false,'craft')}<div class="ticker">${Object.entries(state.prices).map(([k,p])=>`<span>${k} ${fmt(p)}</span>`).join('')}</div>`;
+  else if(current==='sell')html=`<h2>Satış</h2><p class="sub">Depoda: ${state.iron} çelik, ${state.parts} parça, ${state.machinery} araç. Sönük düğme, yeterli ürün yok demek.</p><div class="grid">${button('5 Çelik sat (₺750)','sell-iron',state.iron<5)}${button('2 Parça sat (₺900)','sell-parts',state.parts<2)}${button('1 Araç sat (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı araç sat (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}${button('Üretime git','tab-factory')}</div>`;
   else if(current==='factory')html=`<h2>Üretim & İmalat Hattı</h2><p class="sub">Derin üretim zinciri ve tesis aşınma durumu.</p><div class="grid">${state.factories?`<article class="card"><div class="row"><div><h3>Fabrika Aşınma Durumu</h3><p>Aşınma: %${state.factoryWear}</p></div>${button('Bakım Yap (₺1.000 + 5 Ham)','repair-factory',state.factoryWear===0||state.money<1000||state.raw<5)}</div><div class="bar"><i style="width:${state.factoryWear}%;background:${state.factoryWear>70?'var(--red)':'var(--green)'}"></i></div></article><article class="card"><div class="row"><div><h3>1. Çelik Eritme Hattı</h3><p>10 Ton Ham → 5 Blok Çelik</p></div>${button('Çelik Erit','craft-iron',state.raw<10||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>2. Hassas Parça Atölyesi</h3><p>2 Blok Çelik → 1 Set Parça</p></div>${button('Parça İmal Et','craft-parts',state.iron<2||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>3. Ağır Sanayi Montaj</h3><p>3 Set Parça + 5 Ton Ham → 1 Araç</p></div>${button('Araç Montajla','craft-machinery',state.parts<3||state.raw<5||state.factoryWear>=100)}</div></article>`:'<div class="empty">Henüz fabrikan yok.</div>'}<article class="card"><div class="row"><div><h3>Yeni Fabrika Kur</h3><p>Maliyet: ₺3.500 (1 arsa gerekir).</p></div>${button('Fabrika kur','build',state.land<1||state.money<3500)}</div></article><article class="card"><div class="row"><div><h3>Hammadde Tüccarı</h3><p>10 ton hammadde al (₺500).</p></div>${button('₺500 al','raw',state.money<500)}</div></article><article class="card"><h3>Piyasaya Satış</h3><div class="choice-row">${button('5 Çelik (₺750)','sell-iron',state.iron<5)}${button('2 Parça (₺900)','sell-parts',state.parts<2)}</div><div class="choice-row" style="margin-top:8px">${button('1 Araç (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı Araç (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}</div></article></div>`;
   else if(current==='land')html=`<h2>Arsa pazarı</h2><div class="grid"><article class="card"><div class="row"><div><h3>Sanayi arsası</h3><p>Fiyat: ₺1.800.</p></div>${button('Satın al','buyland',state.money<1800)}</div></article><article class="card"><div class="row"><div><h3>Arsa portföyün</h3><p>${state.land} adet arsan var.</p></div>${button('Arsa sat','sellland',state.land<1)}</div></article></div>`;
   else if(current==='market')html=`<h2>Merkez Borsa</h2><div class="grid">${Object.entries(state.prices).map(([s,p])=>`<article class="card stock"><div><strong>${s}</strong><small>${s==='DEM'?'Demir Sanayi':s==='TEK'?'Teknoloji A.Ş.':'Anadolu Gıda'}</small></div><strong class="accent">${fmt(p)}</strong><div>${button('Al','buy-'+s,state.money<p)} ${button('Sat','sell-'+s,state.stocks[s]<1)}</div></article>`).join('')}</div>`;
@@ -598,11 +721,11 @@ function renderView(){
   else if(current==='friends')html=`<h2>Arkadaşlar</h2><div class="chat-input"><input class="field" id="friendSearch" placeholder="Kullanıcı adı">${button('Ara','searchfriends')}</div><div id="friendResults" class="grid"></div><h3>Arkadaş listen</h3><div id="friendsList" class="grid"></div>`;
   else if(current==='dm')html=`<h2>DM</h2><div class="chat-list" id="dmList"></div><input class="field" id="dmUser" placeholder="Alıcı kullanıcı adı"><div class="chat-input"><input class="field" id="dmInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','senddm')}</div>`;
   else if(current==='chat')html=`<h2>Genel Chat</h2><div class="chat-list" id="chatList"></div><div class="chat-input"><input class="field" id="globalInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','sendglobal')}</div>`;
-  else if(current==='profile')html=`<h2>Profil</h2><div class="card"><input class="field" id="nameInput" value="${safeText(state.name)}" maxlength="20" placeholder="Kullanıcı adı"><input class="field" id="companyInput" value="${safeText(state.company)}" maxlength="24" placeholder="Şirket adı"><textarea class="field" id="bioInput" maxlength="120" placeholder="Biyografi">${safeText(state.bio)}</textarea><input class="profile-photo" id="photoInput" type="file" accept="image/*">${button('Profili kaydet','saveprofile')}</div><div class="card" style="margin-top:10px"><h3>Şifre değiştir</h3><input class="field" id="profileNewPass" type="password" minlength="6" placeholder="Yeni şifre">${button('Güncelle','profile-changepass')}</div><div class="card" style="margin-top:10px"><h3>Oyunu sıfırla</h3>${deletePending?'<input class="field" id="deleteInput" placeholder="ONAYLA yaz"><div class="choice-row">'+button('Kalıcı sıfırla','confirmdelete',false,'danger')+button('Vazgeç','canceldelete')+'</div>':button('Oyunu sıfırla','deleteaccount',false,'danger')}</div>`;
+  else if(current==='profile')html=`<h2>Profil</h2>${themePicker()}<div class="card"><input class="field" id="nameInput" value="${safeText(state.name)}" maxlength="20" placeholder="Kullanıcı adı"><input class="field" id="companyInput" value="${safeText(state.company)}" maxlength="24" placeholder="Şirket adı"><textarea class="field" id="bioInput" maxlength="120" placeholder="Biyografi">${safeText(state.bio)}</textarea><input class="profile-photo" id="photoInput" type="file" accept="image/*">${button('Profili kaydet','saveprofile')}</div><div class="card" style="margin-top:10px"><h3>Şifre değiştir</h3><input class="field" id="profileNewPass" type="password" minlength="6" placeholder="Yeni şifre">${button('Güncelle','profile-changepass')}</div><div class="card" style="margin-top:10px"><h3>Oyunu sıfırla</h3>${deletePending?'<input class="field" id="deleteInput" placeholder="ONAYLA yaz"><div class="choice-row">'+button('Kalıcı sıfırla','confirmdelete',false,'danger')+button('Vazgeç','canceldelete')+'</div>':button('Oyunu sıfırla','deleteaccount',false,'danger')}</div>`;
   else if(current==='admin'){
     if(!canAccessAdmin())html=`<h2>Yetkisiz Erişim</h2><div class="empty">Admin yetkin yok.</div>`;
     else if(!adminUnlocked)html=`<h2>Admin Girişi</h2>${adminStatusMsg?`<div class="card"><p class="accent" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><input class="field" id="adminPinInput" type="password" placeholder="Özel admin şifresi">${button('Paneli Aç','admin-unlock')}</div>`;
-    else html=`<h2>Admin Paneli</h2>${adminStatusMsg?`<div class="card"><p class="good" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><h3>Kendi Bakiye & Kaynak</h3><input class="field" id="adminMoneyInput" type="number" placeholder="Tutar (0, 10000, 100000)"><div class="choice-row">${button('+ Ekle','admin-addmoney')}${button('Ayarla','admin-setmoney')}</div><div class="choice-row" style="margin-top:8px">${button('+50 Ham & +20 Çelik','admin-addstock')}${button('+2 Fabrika & +2 Arsa','admin-addassets')}</div></div><div class="card"><h3>Herkesin Bakiyesini Ayarla</h3><input class="field" id="adminTargetUserInput" placeholder="Hedef kullanıcı adı veya ID"><input class="field" id="adminTargetMoneyInput" type="number" min="0" placeholder="Yeni bakiye (0, 10000, 100000)">${button('Bakiyeyi Ayarla','admin-settargetmoney')}</div><div class="card"><h3>Admin Şifresi</h3><input class="field" id="adminNewPinInput" type="text" maxlength="32" placeholder="Yeni admin şifresi"><div class="choice-row">${button('Kaydet','admin-setpin')}${button('Sıfırla','admin-resetpin')}</div></div><div class="card"><h3>Duyuru</h3><input class="field" id="adminAnnounceInput" maxlength="500" placeholder="Duyuru mesajı">${button('Gönder','admin-announce')}</div><div class="card"><h3>Kullanıcı Profilleri</h3><div class="row" style="margin-bottom:8px"><span>Kayıtlı kullanıcılar</span>${button('Yenile','admin-loadusers')}</div><div id="adminUsersList" class="grid"></div></div>`;
+    else html=`<h2>Admin Paneli</h2>${adminStatusMsg?`<div class="card"><p class="good" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><h3>Kendi Bakiye & Kaynak</h3><input class="field" id="adminMoneyInput" type="number" placeholder="Tutar (0, 10000, 100000)"><div class="choice-row">${button('+ Ekle','admin-addmoney')}${button('Ayarla','admin-setmoney')}</div><div class="choice-row" style="margin-top:8px">${button('+50 Ham & +20 Çelik','admin-addstock')}${button('+2 Fabrika & +2 Arsa','admin-addassets')}</div></div><div class="card"><h3>Herkesin Bakiyesini Ayarla</h3><input class="field" id="adminTargetUserInput" placeholder="Hedef kullanıcı adı veya ID"><input class="field" id="adminTargetMoneyInput" type="number" min="0" placeholder="Yeni bakiye (0, 10000, 100000)">${button('Bakiyeyi Ayarla','admin-settargetmoney')}</div><div class="card"><h3>Admin Şifresi</h3><input class="field" id="adminNewPinInput" type="text" maxlength="32" placeholder="Yeni admin şifresi"><div class="choice-row">${button('Kaydet','admin-setpin')}${button('Sıfırla','admin-resetpin')}</div></div><div class="card"><h3>Genel Chat</h3>${button('Chati sıfırla','admin-clearchat',false,'danger')}</div><div class="card"><h3>Duyuru</h3><input class="field" id="adminAnnounceInput" maxlength="500" placeholder="Duyuru mesajı">${button('Gönder','admin-announce')}</div><div class="card"><h3>Kullanıcı Profilleri</h3><div class="row" style="margin-bottom:8px"><span>Kayıtlı kullanıcılar</span>${button('Yenile','admin-loadusers')}</div><div id="adminUsersList" class="grid"></div></div>`;
   }
   viewEl.innerHTML=html;
   if(current==='chat'){loadGlobalChat(true);$('globalInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendGlobal();}});}
@@ -614,6 +737,7 @@ function renderView(){
 }
 
 async function handleAction(name){
+  if(name.startsWith('theme-')){applyTheme(name.slice(6));render();return;}
   if(name==='signout'){
     recoveryMode=false;
     const ok=await flush();
@@ -623,7 +747,7 @@ async function handleAction(name){
     return;
   }
   if(!ready)return;
-  if(name.startsWith('tab-')){current=name.slice(4);render();return;}
+  if(name.startsWith('tab-')){current=name.slice(4);render();$('view').scrollIntoView?.({behavior:'smooth'});return;}
   if(name==='searchfriends'){await searchFriends();return;}
   if(name==='sendglobal'){await sendGlobal();return;}
   if(name==='senddm'){await sendDm();return;}
@@ -659,6 +783,7 @@ async function handleAction(name){
       const msg=$('adminAnnounceInput')?.value.trim();
       if(msg&&onlineSession){await supabaseClient.from('global_messages').insert({sender_id:onlineSession.user.id,body:`[DUYURU] ${msg}`});$('adminAnnounceInput').value='';adminStatusMsg='Duyuru gönderildi.';}
     }
+    else if(name==='admin-clearchat'){await clearChat();render();return;}
     else if(name==='admin-loadusers'){await loadAdminUsers();return;}
     else if(name.startsWith('admin-makefounder:')){const r=await supabaseClient.from('profiles').update({role:'founder'}).eq('id',name.split(':')[1]);if(r.error)log(`Rol hatası: ${r.error.message}`);await loadAdminUsers();return;}
     commit();render();return;
@@ -711,7 +836,7 @@ async function handleAction(name){
 }
 
 function bindActions(){document.querySelectorAll('[data-action]').forEach(btn=>{btn.onclick=()=>handleAction(btn.dataset.action);});}
-function render(){syncAdminAccess();document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===current));renderSide();renderView();bindActions();}
+function render(){syncAdminAccess();document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===current));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===current));renderSide();renderView();bindActions();}
 
 document.querySelector('[data-auth="signup"]')?.addEventListener('click',e=>{e.preventDefault();signUp();});
 document.querySelector('[data-auth="forgot"]')?.addEventListener('click',e=>{e.preventDefault();resetPassword();});
@@ -745,9 +870,10 @@ setInterval(()=>{
     const next=p+(base-p)*.05+p*(Math.random()-.5)*.12;
     state.prices[k]=Math.round(Math.min(base*2.5,Math.max(base*.4,next)));
   });
-  save();if(current==='market')render();
+  save();if(current==='market'||current==='overview')render();
 },5000);
 
+applyTheme(theme);
 render();
 </script>
 </body>
