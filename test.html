@@ -177,7 +177,7 @@ let onlineSession=null;
         <div class="stat"><span>arsa</span><strong id="land">0</strong></div>
       </div>
 
-      <div class="quick"><button class="action" type="button" data-action="tab-factory">Üretim yap</button><button class="action" type="button" data-action="tab-factory">Satış yap</button></div>
+      <div class="quick"><button class="action" type="button" data-action="tab-factory">Üretim yap</button><button class="action" type="button" data-action="tab-sell">Satış yap</button></div>
 
       <button class="menu-toggle" type="button" id="menuToggle" aria-expanded="false">Tüm bölümler</button>
       <nav class="tabs menu" id="mainMenu">
@@ -619,6 +619,7 @@ function renderView(){
   viewEl.dataset.screen=current;
   let html='';
   if(current==='overview')html=`<div class="factory"><div class="r" style="border:0;padding-top:0"><b>${state.factories?state.factories+' fabrika':'Henüz fabrikan yok'}</b><b>${state.factories?'%'+(100-state.factoryWear)+' sağlam':''}</b></div><div class="bar"><i style="width:${state.factories?100-state.factoryWear:0}%"></i></div>${[['Hammadde',state.raw+' ton'],['Çelik',state.iron+' blok'],['Parça',state.parts+' set'],['Araç',state.machinery+' adet']].map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join('')}</div>`;
+  else if(current==='sell')html=`<h2>Satış</h2><p class="sub">Depoda: ${state.iron} çelik, ${state.parts} parça, ${state.machinery} araç. Sönük düğme, yeterli ürün yok demek.</p><div class="grid">${button('5 Çelik sat (₺750)','sell-iron',state.iron<5)}${button('2 Parça sat (₺900)','sell-parts',state.parts<2)}${button('1 Araç sat (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı araç sat (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}${button('Üretime git','tab-factory')}</div>`;
   else if(current==='factory')html=`<h2>Üretim & İmalat Hattı</h2><p class="sub">Derin üretim zinciri ve tesis aşınma durumu.</p><div class="grid">${state.factories?`<article class="card"><div class="row"><div><h3>Fabrika Aşınma Durumu</h3><p>Aşınma: %${state.factoryWear}</p></div>${button('Bakım Yap (₺1.000 + 5 Ham)','repair-factory',state.factoryWear===0||state.money<1000||state.raw<5)}</div><div class="bar"><i style="width:${state.factoryWear}%;background:${state.factoryWear>70?'var(--red)':'var(--green)'}"></i></div></article><article class="card"><div class="row"><div><h3>1. Çelik Eritme Hattı</h3><p>10 Ton Ham → 5 Blok Çelik</p></div>${button('Çelik Erit','craft-iron',state.raw<10||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>2. Hassas Parça Atölyesi</h3><p>2 Blok Çelik → 1 Set Parça</p></div>${button('Parça İmal Et','craft-parts',state.iron<2||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>3. Ağır Sanayi Montaj</h3><p>3 Set Parça + 5 Ton Ham → 1 Araç</p></div>${button('Araç Montajla','craft-machinery',state.parts<3||state.raw<5||state.factoryWear>=100)}</div></article>`:'<div class="empty">Henüz fabrikan yok.</div>'}<article class="card"><div class="row"><div><h3>Yeni Fabrika Kur</h3><p>Maliyet: ₺3.500 (1 arsa gerekir).</p></div>${button('Fabrika kur','build',state.land<1||state.money<3500)}</div></article><article class="card"><div class="row"><div><h3>Hammadde Tüccarı</h3><p>10 ton hammadde al (₺500).</p></div>${button('₺500 al','raw',state.money<500)}</div></article><article class="card"><h3>Piyasaya Satış</h3><div class="choice-row">${button('5 Çelik (₺750)','sell-iron',state.iron<5)}${button('2 Parça (₺900)','sell-parts',state.parts<2)}</div><div class="choice-row" style="margin-top:8px">${button('1 Araç (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı Araç (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}</div></article></div>`;
   else if(current==='land')html=`<h2>Arsa pazarı</h2><div class="grid"><article class="card"><div class="row"><div><h3>Sanayi arsası</h3><p>Fiyat: ₺1.800.</p></div>${button('Satın al','buyland',state.money<1800)}</div></article><article class="card"><div class="row"><div><h3>Arsa portföyün</h3><p>${state.land} adet arsan var.</p></div>${button('Arsa sat','sellland',state.land<1)}</div></article></div>`;
   else if(current==='market')html=`<h2>Merkez Borsa</h2><div class="grid">${Object.entries(state.prices).map(([s,p])=>`<article class="card stock"><div><strong>${s}</strong><small>${s==='DEM'?'Demir Sanayi':s==='TEK'?'Teknoloji A.Ş.':'Anadolu Gıda'}</small></div><strong class="accent">${fmt(p)}</strong><div>${button('Al','buy-'+s,state.money<p)} ${button('Sat','sell-'+s,state.stocks[s]<1)}</div></article>`).join('')}</div>`;
@@ -659,7 +660,7 @@ async function handleAction(name){
     return;
   }
   if(!ready)return;
-  if(name.startsWith('tab-')){current=name.slice(4);render();return;}
+  if(name.startsWith('tab-')){current=name.slice(4);render();$('view').scrollIntoView?.({behavior:'smooth'});return;}
   if(name==='searchfriends'){await searchFriends();return;}
   if(name==='sendglobal'){await sendGlobal();return;}
   if(name==='senddm'){await sendDm();return;}
