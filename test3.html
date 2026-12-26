@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Ekonomik İstasyon</title>
+<style>
+:root{--bg:#0b0d10;--panel:#11141a;--panel2:#161a22;--line:#252b36;--text:#eef1f4;--muted:#9aa3b2;--green:#8ee3ad;--gold:#ffd166;--cyan:#61d8e5;--red:#ff7893}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif}
+button,input,textarea{font:inherit;color:inherit}
+.app{width:min(100%,980px);margin:auto;padding:18px 15px 32px}
+header{display:flex;justify-content:space-between;align-items:start;margin-bottom:18px}
+.eyebrow{color:var(--cyan);font:11px monospace;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(28px,7vw,48px);line-height:.95;margin:6px 0 0}
+.wallet{text-align:right}
+.wallet small{color:var(--muted);font:11px monospace}
+.wallet strong{display:block;color:var(--gold);font-size:25px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.dashboard{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}
+.main{min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}
+.stat{padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.stat span{display:block;color:var(--muted);font:10px monospace;text-transform:uppercase}
+.stat strong{display:block;margin-top:6px;font-size:21px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.tab{border:1px solid var(--line);background:transparent;border-radius:7px;padding:9px 12px;white-space:nowrap;cursor:pointer;font:12px monospace}
+.tab.active{background:var(--cyan);border-color:var(--cyan);color:#0b0d10;font-weight:700}
+.view{padding:17px;min-height:410px}
+.view h2{margin:0 0 5px;font-size:25px}
+.sub{color:var(--muted);font:12px monospace;margin:0 0 17px}
+.grid{display:grid;gap:10px}
+.card{padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.card h3{font-size:17px;margin:0 0 6px}
+.card p{color:var(--muted);font:12px/1.4 monospace;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.action{border:1px solid var(--cyan);border-radius:7px;background:rgba(97,216,229,.08);color:var(--cyan);padding:9px 11px;cursor:pointer;font:700 12px monospace}
+.action:disabled{border-color:#2e3542;color:#626b7a;background:transparent;cursor:not-allowed}
+.danger{color:var(--red);border-color:var(--red);background:rgba(255,120,147,.08)}
+.accent{color:var(--gold)}
+.good{color:var(--green)}
+.bad{color:var(--red)}
+.side{padding:17px}
+.side h2{margin:0 0 13px;font-size:21px}
+.log{display:grid;gap:8px;max-height:285px;overflow:auto}
+.log p{margin:0;padding:9px;border-left:2px solid var(--cyan);background:#0d1015;font:11px/1.4 monospace;color:var(--muted)}
+.profile{display:flex;gap:12px;align-items:center;padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid var(--line)}
+.avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#1b2029;border:1px solid var(--line);color:var(--gold);font-weight:bold;font-size:22px;background-size:cover;background-position:center;background-repeat:no-repeat;flex-shrink:0}
+.profile strong{display:block;font-size:18px}
+.profile span{color:var(--muted);font:11px monospace}
+.field{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:#0c0f14;color:var(--text);margin-bottom:8px}
+.empty{color:var(--muted);font:12px monospace;padding:22px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+.stock{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+.stock strong{font-size:16px}
+.stock small{display:block;color:var(--muted);font:11px monospace}
+.stock button{padding:7px 9px}
+.bar{height:8px;background:#0c0f14;border-radius:10px;overflow:hidden;margin:9px 0}
+.bar i{display:block;height:100%;background:var(--green)}
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice-row .action{width:100%}
+.profile-photo{width:100%;padding:10px;border:1px dashed var(--line);border-radius:7px;color:var(--muted);font:12px monospace;margin-bottom:8px}
+.job-tag{display:inline-block;padding:5px 8px;border-radius:5px;background:rgba(142,227,173,.12);color:var(--green);font:11px monospace}
+.auth-screen{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:rgba(8,10,14,.95)}
+.auth-box{width:min(100%,390px);padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.auth-box h2{margin:0 0 6px}
+.auth-box p{color:var(--muted);font:12px/1.5 monospace}
+.auth-box .action{width:100%;margin-top:6px}
+.auth-message{min-height:18px;color:var(--gold);font:11px monospace;margin-top:8px}
+.recovery-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.online-bar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:11px monospace}
+.online-bar .action{margin-left:auto;padding:6px 8px}
+.online-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.chat-list{display:grid;gap:7px;max-height:280px;overflow:auto;margin-bottom:10px;padding-right:4px}
+.chat-message{padding:8px 10px;border-left:2px solid var(--cyan);background:#0d1015;font:12px/1.4 monospace}
+.chat-message strong{color:var(--gold)}
+.chat-message small{display:block;color:var(--text);font-size:12px;margin-top:3px;word-break:break-word}
+.chat-author{display:flex;align-items:center;gap:7px}
+.chat-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#1b2029}
+.chat-input{display:grid;grid-template-columns:1fr auto;gap:8px}
+.chat-input .field{margin:0}
+.role-tag{display:inline-block;margin-left:5px;color:var(--red);font:10px monospace}
+.menu-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;padding:13px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);cursor:pointer;font:700 13px monospace}
+.menu-toggle::after{content:'☰';font-size:19px;color:var(--cyan)}
+.tabs.menu{display:none;flex-direction:column;gap:6px;padding:0;margin:0 0 10px}
+.tabs.menu.open{display:flex}
+.tabs.menu .tab{width:100%;text-align:left;padding:13px 14px}
+@media(max-width:720px){.dashboard{grid-template-columns:1fr}.side{order:-1}.view{min-height:0}.wallet strong{font-size:20px}}
+@media(max-width:520px){.app{padding:12px 10px 24px}.dashboard{display:block}.side{margin-bottom:10px}.log{max-height:115px;grid-template-columns:1fr 1fr}.stats{gap:5px}.stock{grid-template-columns:1fr auto}.stock>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{font-size:16px;min-height:44px}}
+
+.firm,header svg,.quick,.bottom,.e-new{display:none}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.theme{background:none;border:2px solid var(--line);border-radius:14px;padding:6px;cursor:pointer;color:var(--text);font:13px system-ui}
+.theme.on{border-color:var(--green)}
+.prev{display:block;border-radius:9px;overflow:hidden;background:var(--b);padding-bottom:8px;margin-bottom:6px}
+.prev i{display:block;height:7px;margin:6px 8px 0;border-radius:4px;background:var(--c)}
+.prev .top{height:42px;padding-top:18px;margin:0;border-radius:0;background:var(--t)}
+.prev .money{height:12px;width:55%;background:var(--m)}
+.prev .btn{width:45%;background:var(--a)}
+.prev .fac{height:22px;width:60%;margin:0 0 0 auto;border-radius:0;background:var(--b);clip-path:polygon(0 100%,0 45%,25% 10%,25% 45%,50% 10%,50% 45%,75% 45%,75% 0,90% 0,90% 100%)}
+</style>
+<style id="skinModern">
+:root{--on:#101411;--bg:#101411;--panel:#101411;--panel2:#181d19;--line:#2b322b;--text:#f2f4ee;--muted:#9ba397;--green:#c8f560;--gold:#c8f560;--cyan:#c8f560;--red:#ff8a70}
+body,.view h2,.card h3{font-family:system-ui,-apple-system,Roboto,sans-serif}
+.app{max-width:520px;padding:18px 16px 96px}
+header{display:block;margin-bottom:6px}
+header h1{display:none}
+.eyebrow{color:var(--muted);font:13px system-ui;letter-spacing:0;text-transform:none}
+.wallet{text-align:left;margin-top:12px}
+.wallet strong,.wallet strong{font-size:clamp(40px,13vw,56px);color:var(--text);letter-spacing:-2px;line-height:1.15}
+.wallet small{font:13px system-ui}
+.dashboard{display:flex;flex-direction:column}
+.side{order:2;border:0;padding:0}
+.view{border:0;padding:0;background:none}
+.stats{grid-template-columns:repeat(3,1fr)}
+.stat{border:0;border-radius:16px}
+.stat span,.sub,.card p{font-family:system-ui}
+.card{border:0;border-radius:18px}
+.action,.field,.menu-toggle,.tabs.menu .tab,.online-bar{border-radius:999px;font-family:system-ui}
+textarea.field{border-radius:16px}
+.action{background:none;border-color:#424b41;color:var(--text);padding:11px 14px;font-size:13px}
+.action:not(:disabled):active{background:var(--green);color:#101411}
+.action.danger{color:var(--red);border-color:var(--red)}
+.tab.active{background:var(--green);border-color:var(--green)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.quick .action{padding:13px;font-size:14px}
+.quick .action:first-child{background:var(--green);border-color:var(--green);color:#101411}
+.factory{background:#f2f4ee;color:#101411;border-radius:20px;padding:16px;font:14px system-ui}
+.factory div.r{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #d8ddd1}
+.factory .bar{background:#d8ddd1}
+.factory .bar i{background:#101411}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;background:#101411;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.bottom button{background:none;border:0;color:var(--muted);font:12px system-ui;padding:12px 8px}
+.bottom button.on{color:var(--green);font-weight:700}
+
+.e-old{display:none}.e-new{display:block}</style>
+<style id="skinFab">
+
+.app{padding-top:0}
+header{background:var(--green);color:var(--on);margin:0 -16px 16px;padding:18px 18px 0;border-radius:0 0 24px 24px;overflow:hidden}
+header .eyebrow,.wallet strong,.wallet small{color:var(--on)}
+.firm{display:flex;justify-content:space-between;gap:8px;font:600 13px system-ui}
+header svg{display:block;width:100%;margin-top:4px}
+.smoke{animation:smoke 3s linear infinite}.smoke.two{animation-delay:1.5s}
+@keyframes smoke{to{transform:translateY(-24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.smoke{animation:none}}
+.chain{display:flex;justify-content:space-between;align-items:center;text-align:center;font:12px system-ui;color:var(--muted)}
+.chain b{display:block;font-size:26px;font-weight:500;color:var(--text)}
+.chain i{font-style:normal;color:var(--green);font-size:20px}
+.craft{width:100%;margin-top:16px;padding:14px!important;font-size:15px!important}
+.craft:not(:disabled){background:var(--green);color:var(--on);border-color:var(--green)}
+.ticker{display:flex;justify-content:space-between;font:13px system-ui;border-top:1px dashed var(--line);margin-top:16px;padding-top:12px}
+
+.e-new{display:none}
+@media(min-width:900px){header{margin:0 0 20px;border-radius:24px;padding:20px 24px 0;display:grid;grid-template-columns:1fr minmax(0,440px);column-gap:24px;align-items:end}header>div{grid-column:1;padding-bottom:20px}header>.firm{grid-row:1;justify-content:flex-start;gap:20px}header>.wallet{grid-row:2}header>svg{grid-column:2;grid-row:1/span 2;margin:0}header>.eyebrow{display:none}}</style>
+<style id="skinGri">:root{--bg:#141716;--panel:#141716;--panel2:#1c201e;--line:#343a36;--text:#e6e8e4;--muted:#959c96;--green:#9fae9b;--gold:#9fae9b;--cyan:#9fae9b;--red:#cf9a8c;--on:#161a17}</style>
+<style id="desktop">
+@media(min-width:900px){
+  .app{max-width:1280px;padding:24px 28px 40px}
+  .dashboard{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+  .side{order:2;margin:0}
+  .main{display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:repeat(4,auto) 1fr;column-gap:20px;align-content:start}
+  .main>*{grid-column:2}
+  .menu-toggle,.bottom{display:none}
+  .main>.tabs.menu{display:flex;grid-column:1;grid-row:1/span 5;align-self:start;margin:0;gap:4px}
+  .tabs.menu .tab{padding:9px 14px}
+  .view{align-self:start}
+  .view .grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+  #view[data-screen="overview"] .grid,#view[data-screen="market"] .grid{grid-template-columns:1fr}
+  .view>.card,.view>.factory,.view>.chain,.view>.craft,.view>.ticker,.view>.chat-list,.view>.chat-input{max-width:680px}
+  .themes{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://xebatajvvtnhbwhmbjsw.supabase.co';
+const SUPABASE_KEY='sb_publishable_0gLB8V0r4XBZMDHn86s4_Q_yP7ODDNl';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
+let onlineSession=null;
+</script>
+</head>
+<body>
+<section class="auth-screen" id="authScreen">
+  <form class="auth-box" id="authForm">
+    <div class="eyebrow">ekonomik istasyon // online</div>
+    <h2>Hesabına giriş yap</h2>
+    <p>Oturumun cihazda açık kalır ve her hesap kendi verisini saklar.</p>
+    <input class="field" id="authEmail" type="email" autocomplete="email" placeholder="E-posta">
+    <input class="field" id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Şifre">
+    <input class="field" id="authUsername" maxlength="20" placeholder="Kullanıcı adı (kayıtta gerekli)">
+    <button class="action" type="submit" data-auth="signin">Giriş yap</button>
+    <div class="choice-row">
+      <button class="action" type="button" data-auth="signup">Kayıt ol</button>
+      <button class="action" type="button" data-auth="forgot">Şifremi unuttum</button>
+    </div>
+    <div class="recovery-box" id="recoveryBox" style="display:none">
+      <p style="margin:0 0 8px;color:var(--gold)">Yeni hesap şifreni belirle:</p>
+      <input class="field" id="newAccountPassword" type="password" minlength="6" placeholder="Yeni şifre (en az 6 karakter)">
+      <button class="action" type="button" id="saveNewPasswordBtn">Yeni şifreyi kaydet</button>
+    </div>
+    <div class="auth-message" id="authMessage"></div>
+  </form>
+</section>
+
+<main class="app">
+  <header>
+    <div>
+      <div class="eyebrow e-old">mobil ekonomi simülasyonu // v3</div><div class="eyebrow e-new">Ekonomi İmparatorluğu</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
+      <h1>Ekonomi<br>İmparatorluğu</h1>
+    </div>
+    <div class="wallet"><small>nakit</small><strong id="money">₺10.000</strong></div>
+<svg viewBox="0 0 320 110" aria-hidden="true"><g id="smoke"><circle class="smoke" cx="232" cy="30" r="7" fill="var(--on)"/><circle class="smoke two" cx="272" cy="36" r="5" fill="var(--on)"/></g>
+<path d="M30 110V70l40-24v24l40-24v24l40-24v24h60V40h16v70zM262 110V46h18v64z" fill="var(--on)"/>
+<g fill="var(--green)"><path d="M46 84h14v10H46zM72 84h14v10H72zM98 84h14v10H98zM124 84h14v10h-14zM168 84h22v26h-22z"/></g></svg>
+  </header>
+
+  <div class="dashboard">
+    <section class="main">
+      <div class="online-bar">
+        <i class="online-dot"></i>
+        <span><span id="onlineUser">online hesap</span><br><small id="saveStatus"></small></span>
+        <button class="action" type="button" data-action="signout">Çıkış yap</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span>net değer</span><strong id="net">₺10.000</strong></div>
+        <div class="stat"><span>fabrika</span><strong id="factories">0</strong></div>
+        <div class="stat"><span>arsa</span><strong id="land">0</strong></div>
+      </div>
+
+      <div class="quick"><button class="action" type="button" data-action="tab-factory">Üretim yap</button><button class="action" type="button" data-action="tab-sell">Satış yap</button></div>
+
+      <button class="menu-toggle" type="button" id="menuToggle" aria-expanded="false">Tüm bölümler</button>
+      <nav class="tabs menu" id="mainMenu">
+        <button class="tab active" data-tab="overview">Şirket</button>
+        <button class="tab" data-tab="factory">Fabrika</button>
+        <button class="tab" data-tab="land">Arsa Pazarı</button>
+        <button class="tab" data-tab="market">Borsa</button>
+        <button class="tab" data-tab="jobs">Şirketler</button>
+        <button class="tab" data-tab="tasks">Para Kazan</button>
+        <button class="tab" data-tab="brand">Marka</button>
+        <button class="tab" data-tab="staff">Çalışanlar</button>
+        <button class="tab" data-tab="bank">Banka</button>
+        <button class="tab" data-tab="tender">İhaleler</button>
+        <button class="tab" data-tab="holding">Holding</button>
+        <button class="tab" data-tab="city">Şehir</button>
+        <button class="tab" data-tab="news">Haberler</button>
+        <button class="tab" data-tab="friends">Arkadaşlar</button>
+        <button class="tab" data-tab="dm">DM</button>
+        <button class="tab" data-tab="chat">Genel Chat</button>
+        <button class="tab" data-tab="profile">Profil</button>
+        <button class="tab" data-tab="admin" style="display:none">Admin</button>
+      </nav>
+
+      <section class="panel view" id="view" data-screen="overview"></section>
+    </section>
+
+    <aside class="panel side">
+      <div class="profile">
+        <div class="avatar" id="avatar">G</div>
+        <div>
+          <strong id="sideName">Girişimci</strong>
+          <span id="sideTitle">Yeni şirket sahibi</span>
+          <span id="sideBio"></span>
+        </div>
+      </div>
+      <h2>Şirket günlüğü</h2>
+      <div class="log" id="log"></div>
+    </aside>
+  </div>
+<nav class="bottom"><button type="button" data-action="tab-overview" data-nav="overview">Şirket</button><button type="button" data-action="tab-factory" data-nav="factory">Üretim</button><button type="button" data-action="tab-market" data-nav="market">Borsa</button><button type="button" data-action="tab-chat" data-nav="chat">Sohbet</button><button type="button" data-action="tab-profile" data-nav="profile">Profil</button></nav>
+</main>
+
+<script>
+const STORAGE_PREFIX='ekonomik-istasyon';
+const ADMIN_PASS_KEY='ekonomik_istasyon_admin_pin';
+const DEFAULT_ADMIN_PIN='123456';
+const memoryStore={};
+const readStore=k=>{try{return localStorage.getItem(k)??memoryStore[k]??null;}catch(_){return memoryStore[k]??null;}};
+const writeStore=(k,v)=>{memoryStore[k]=v;try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
+
+const defaultState=()=>({
+  money:10000,raw:0,iron:0,parts:0,machinery:0,goods:0,factories:0,land:0,factoryWear:0,
+  stocks:{DEM:0,TEK:0,GIDA:0},prices:{DEM:120,TEK:260,GIDA:80},
+  name:'Girişimci',company:'Yeni Şirket',bio:'',photo:'',job:'',brand:'',
+  employees:{worker:0,engineer:0,manager:0},loan:0,bid:0,holdings:[],
+  zone:'Merkez',salaryPaid:false,
+  log:['Şirketin kuruldu. Elinde ₺10.000 başlangıç sermayesi var.']
+});
+
+const normalizeState=(raw={})=>{
+  const base=defaultState();
+  const merged=Object.assign(base,raw&&typeof raw==='object'?raw:{});
+  merged.money=Math.max(0,Number(merged.money)||0);
+  merged.raw=Math.max(0,Number(merged.raw)||0);
+  merged.iron=Math.max(0,Number(merged.iron)||0);
+  merged.parts=Math.max(0,Number(merged.parts)||0);
+  merged.machinery=Math.max(0,Number(merged.machinery)||0);
+  merged.goods=Math.max(0,Number(merged.goods)||0);
+  merged.factories=Math.max(0,Number(merged.factories)||0);
+  merged.land=Math.max(0,Number(merged.land)||0);
+  merged.factoryWear=Math.min(100,Math.max(0,Number(merged.factoryWear)||0));
+  merged.stocks=Object.assign({DEM:0,TEK:0,GIDA:0},merged.stocks||{});
+  merged.prices=Object.assign({DEM:120,TEK:260,GIDA:80},merged.prices||{});
+  merged.employees=Object.assign({worker:0,engineer:0,manager:0},merged.employees||{});
+  merged.holdings=Array.isArray(merged.holdings)?merged.holdings:[];
+  merged.log=Array.isArray(merged.log)?merged.log.slice(0,8):base.log;
+  return merged;
+};
+
+let state=defaultState();
+let current='overview',deletePending=false,mathQuestion=createMathQuestion();
+let onlineProfile=null,friendResults=[],adminUsers=[],adminStatusMsg='',adminUnlocked=false;
+let chatChannel=null,isSendingChat=false,recoveryMode=false;
+
+const $=id=>document.getElementById(id);
+const fmt=n=>'₺'+Math.floor(Number(n)||0).toLocaleString('tr-TR');
+const storageKeyForUser=uid=>`${STORAGE_PREFIX}:${uid||'guest'}`;
+// KAYIT DURUMU
+let ready=false,loadedUser=null,loadingUser=null,dirty=false,changeNo=0,cloudStamp=null,savingPromise=null;
+// Telefona yedek: state + hangi bulut sürümüne dayandığı + gönderilmemiş değişiklik var mı
+const save=()=>{
+  if(!ready||!loadedUser)return;
+  writeStore(storageKeyForUser(loadedUser),JSON.stringify({v:2,state,stamp:cloudStamp,dirty}));
+};
+const readCache=uid=>{
+  try{
+    const c=JSON.parse(readStore(storageKeyForUser(uid))||'null');
+    if(!c||typeof c!=='object')return null;
+    return c.v===2?c:{state:c,stamp:null,dirty:false};
+  }catch(_){return null;}
+};
+function setStatus(text,ok=true){
+  const el=$('saveStatus');if(!el)return;
+  el.textContent=text;el.style.color=ok?'var(--green)':'var(--red)';
+}
+// Her oyun değişikliğinden sonra çağrılır
+function commit(){
+  if(!ready)return Promise.resolve(false);
+  dirty=true;changeNo++;save();
+  return flush();
+}
+const safeText=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canAccessAdmin=()=>Boolean(onlineSession&&onlineProfile?.role==='founder');
+const roleLabel=p=>p?.role==='founder'?'KURUCU':p?.role==='test'?'TEST':'';
+const getAdminPin=()=>readStore(ADMIN_PASS_KEY)||DEFAULT_ADMIN_PIN;
+
+function syncAdminAccess(){
+  const allowed=canAccessAdmin();
+  const adminTab=document.querySelector('.tab[data-tab="admin"]');
+  if(adminTab)adminTab.style.display=allowed?'':'none';
+  if(!allowed){adminUnlocked=false;if(current==='admin')current='overview';}
+}
+function showAuthMessage(msg){if($('authMessage'))$('authMessage').textContent=msg||'';}
+function log(text){state.log.unshift(text);state.log=state.log.slice(0,8);save();renderSide();}
+const likeExact=t=>String(t).replace(/[\\%_]/g,'\\$&');
+function calcNetWorth(){
+  const stockVal=Object.entries(state.stocks).reduce((s,[k,v])=>s+(Number(v)||0)*(Number(state.prices[k])||0),0);
+  return state.money+state.land*1800+state.factories*3500+state.goods*45+state.iron*110+state.parts*320+state.machinery*1400+stockVal;
+}
+function renderSide(){
+  if($('money'))$('money').textContent=fmt(state.money);
+  $('firmName').textContent=state.company;$('firmZone').textContent=state.zone+' bölgesi';
+  $('smoke').style.display=state.factories?'':'none';
+  if($('factories'))$('factories').textContent=state.factories;
+  if($('land'))$('land').textContent=state.land;
+  if($('sideName'))$('sideName').textContent=state.name;
+  if($('sideTitle'))$('sideTitle').innerHTML=`${safeText(state.job||state.company)} <span class="role-tag">${roleLabel(onlineProfile)}</span>`;
+  if($('sideBio')){$('sideBio').textContent=state.bio||'';$('sideBio').style.display=state.bio?'block':'none';}
+  if($('avatar')){
+    $('avatar').textContent=state.photo?'':(state.name[0]||'G').toUpperCase();
+    $('avatar').style.backgroundImage=state.photo?`url(${state.photo})`:'none';
+  }
+  if($('log'))$('log').innerHTML=state.log.map(x=>`<p>${safeText(x)}</p>`).join('');
+  if($('net'))$('net').textContent=fmt(calcNetWorth());
+}
+function createMathQuestion(){
+  const a=5+Math.floor(Math.random()*46),b=1+Math.floor(Math.random()*a),sub=Math.random()<.5;
+  return sub?{text:`${a} - ${b} = ?`,answer:a-b}:{text:`${a} + ${b} = ?`,answer:a+b};
+}
+function button(text,action,disabled=false,extra=''){
+  return `<button class="action ${extra}" type="button" data-action="${action}" ${disabled?'disabled':''}>${text}</button>`;
+}
+
+async function readCloud(uid){
+  return supabaseClient.from('game_states').select('data,updated_at').eq('user_id',uid).maybeSingle();
+}
+function adoptCloud(row){
+  state=normalizeState(row.data||{});
+  state.name=onlineProfile?.username||state.name;
+  state.photo=onlineProfile?.photo_url||state.photo;
+  cloudStamp=row.updated_at;dirty=false;save();
+}
+async function writeCloud(){
+  const uid=loadedUser,sent=changeNo;
+  const row={user_id:uid,data:normalizeState(state),updated_at:new Date().toISOString()};
+  const res=cloudStamp
+    ?await supabaseClient.from('game_states').update(row).eq('user_id',uid).eq('updated_at',cloudStamp).select('updated_at')
+    :await supabaseClient.from('game_states').insert(row).select('updated_at');
+  if(uid!==loadedUser)return false;
+  if(!res.error&&res.data?.length){
+    cloudStamp=res.data[0].updated_at;
+    if(sent===changeNo)dirty=false;
+    save();return true;
+  }
+  if(res.error&&res.error.code!=='23505')throw res.error;
+  // Buluttaki kayıt başka yerden değişmiş mi?
+  const now=await readCloud(uid);
+  if(now.error)throw now.error;
+  if(uid!==loadedUser)return false;
+  if(!now.data){cloudStamp=null;throw new Error('Kayıt yazılamadı, tekrar denenecek');}
+  if(now.data.updated_at===cloudStamp)throw new Error('Veritabanı güncellemeye izin vermiyor (RLS)');
+  adoptCloud(now.data);
+  log('Kayıt başka bir yerden değişmişti, güncel hali yüklendi.');
+  render();return true;
+}
+function flush(){
+  if(!ready||!dirty)return Promise.resolve(!dirty);
+  if(savingPromise)return savingPromise;
+  savingPromise=(async()=>{
+    try{
+      setStatus('Kaydediliyor...');
+      while(dirty&&ready){if(!await writeCloud())return false;}
+      setStatus('Buluta kaydedildi ✓');return true;
+    }catch(err){
+      setStatus(`Buluta kaydedilemedi: ${err?.message||'bağlantı yok'}`,false);return false;
+    }finally{savingPromise=null;}
+  })();
+  return savingPromise;
+}
+async function refreshFromCloud(){
+  if(!ready||dirty||savingPromise)return;
+  const uid=loadedUser,before=changeNo;
+  const res=await readCloud(uid);
+  if(uid!==loadedUser||before!==changeNo||res.error||!res.data||res.data.updated_at===cloudStamp)return;
+  adoptCloud(res.data);render();
+}
+
+async function setTargetMoney(targetIdentifier,amount){
+  const cleanTarget=String(targetIdentifier||'').trim();
+  const rawNum=Number(amount);
+  if(!cleanTarget||!Number.isFinite(rawNum)){
+    adminStatusMsg='Geçerli bir kullanıcı adı/ID ve sayısal bakiye gir.';
+    return;
+  }
+  const targetMoney=Math.max(0,Math.floor(rawNum));
+  let targetProfile=null;
+  const byUser=await supabaseClient.from('profiles').select('id,username').ilike('username',likeExact(cleanTarget)).maybeSingle();
+  if(byUser.data)targetProfile=byUser.data;
+  else{
+    const byId=await supabaseClient.from('profiles').select('id,username').eq('id',cleanTarget).maybeSingle();
+    if(byId.data)targetProfile=byId.data;
+  }
+  if(!targetProfile){adminStatusMsg='Hedef kullanıcı bulunamadı.';return;}
+  if(onlineSession&&targetProfile.id===onlineSession.user.id){
+    state.money=targetMoney;
+    adminStatusMsg=`Kendi bakiyen ${fmt(targetMoney)} olarak ayarlandı.`;
+    log(`Admin: Kendi bakiyen ${fmt(targetMoney)} yapıldı.`);
+    await commit();
+    return;
+  }
+  const targetGame=await supabaseClient.from('game_states').select('data').eq('user_id',targetProfile.id).maybeSingle();
+  if(targetGame.error){adminStatusMsg=`Hedef kayıt okunamadı: ${targetGame.error.message}`;return;}
+  const nextData=normalizeState(targetGame.data?.data||{});
+  nextData.money=targetMoney;
+  nextData.log=[`Admin (${state.name}) bakiyeni ${fmt(targetMoney)} olarak ayarladı.`,...nextData.log].slice(0,8);
+  const up=await supabaseClient.from('game_states').upsert(
+    {user_id:targetProfile.id,data:nextData,updated_at:new Date().toISOString()},
+    {onConflict:'user_id'}
+  );
+  if(up.error)adminStatusMsg=`Bakiye ayarlanamadı: ${up.error.message}`;
+  else{
+    adminStatusMsg=`${targetProfile.username||targetProfile.id} bakiyesi ${fmt(targetMoney)} yapıldı.`;
+    log(`Admin: ${targetProfile.username||targetProfile.id} bakiyesi ${fmt(targetMoney)} yapıldı.`);
+  }
+}
+
+async function loadOnlineState(session){
+  if(!session?.user)return;
+  onlineSession=session;
+  const user=session.user;
+  if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='none';
+  // Token yenileme / sekmeye dönüş oyunu baştan yüklemesin
+  if(loadedUser===user.id||loadingUser===user.id)return;
+  loadingUser=user.id;ready=false;loadedUser=null;onlineProfile=null;
+  setStatus('Kayıt yükleniyor...');
+  const cache=readCache(user.id);
+  state=cache?normalizeState(cache.state):defaultState();
+  try{
+    const prof=await supabaseClient.from('profiles').select('*').eq('id',user.id).maybeSingle();
+    if(prof.error)throw prof.error;
+    let profile=prof.data;
+    if(!profile){
+      const username=user.user_metadata?.username||user.email.split('@')[0];
+      const created=await supabaseClient.from('profiles').insert({id:user.id,username}).select().single();
+      if(created.error)throw created.error;
+      profile=created.data;
+    }
+    const game=await readCloud(user.id);
+    if(game.error)throw game.error;
+    if(loadingUser!==user.id)return;
+    onlineProfile=profile;loadedUser=user.id;
+    const row=game.data;
+    if(row&&!(cache?.dirty&&cache.stamp===row.updated_at)){
+      state=normalizeState(row.data||{});cloudStamp=row.updated_at;dirty=false;
+    }else{
+      cloudStamp=row?row.updated_at:null;dirty=true;changeNo++;
+    }
+    state.name=profile.username||state.name;
+    state.bio=profile.bio||state.bio;
+    state.photo=profile.photo_url||state.photo;
+    ready=true;loadingUser=null;save();
+    setStatus('Buluta kaydedildi ✓');
+    flush();startRealtime();
+  }catch(err){
+    if(loadingUser!==user.id)return;
+    loadingUser=null;
+    // Okuyamadan asla üstüne yazma; tekrar dene
+    setStatus(`Kayıt yüklenemedi: ${err?.message||'bağlantı yok'}. Tekrar denenecek.`,false);
+    setTimeout(()=>{if(onlineSession?.user?.id===user.id)loadOnlineState(onlineSession);},5000);
+  }
+  if($('onlineUser'))$('onlineUser').innerHTML=`${safeText(onlineProfile?.username||state.name)} <span class="role-tag">${roleLabel(onlineProfile)}</span>`;
+  render();
+}
+function resetLocalSession(){
+  ready=false;loadedUser=null;loadingUser=null;dirty=false;cloudStamp=null;
+  onlineSession=null;onlineProfile=null;adminUnlocked=false;adminStatusMsg='';current='overview';
+  state=defaultState();setStatus('');render();
+  if($('authScreen'))$('authScreen').style.display='grid';
+}
+
+async function signIn(){
+  const email=$('authEmail').value.trim(),password=$('authPassword').value;
+  if(!email||!password){showAuthMessage('E-posta ve şifre gerekli.');return;}
+  showAuthMessage('Giriş yapılıyor...');
+  const result=await supabaseClient.auth.signInWithPassword({email,password});
+  if(result.error)showAuthMessage(result.error.message);
+}
+async function signUp(){
+  const email=$('authEmail').value.trim(),password=$('authPassword').value,username=$('authUsername').value.trim();
+  if(!email||!password||!username){showAuthMessage('E-posta, şifre ve kullanıcı adı gerekli.');return;}
+  showAuthMessage('Kayıt oluşturuluyor...');
+  const result=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});
+  if(result.error)showAuthMessage(result.error.message);
+  else showAuthMessage('Kayıt oluşturuldu. E-postanı onaylayıp giriş yap.');
+}
+async function resetPassword(){
+  const email=$('authEmail').value.trim();
+  if(!email){showAuthMessage('Önce e-posta yaz.');return;}
+  const redirectTo=window.location.origin+window.location.pathname;
+  const result=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
+  showAuthMessage(result.error?result.error.message:'Sıfırlama bağlantısı gönderildi.');
+}
+async function saveRecoveredPassword(){
+  const password=($('newAccountPassword')?.value||'').trim();
+  if(password.length<6){showAuthMessage('En az 6 karakter gir.');return;}
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error){showAuthMessage(error.message);return;}
+  recoveryMode=false;$('recoveryBox').style.display='none';$('authScreen').style.display='none';
+  log('Hesap şifresi güncellendi.');
+}
+function startRealtime(){
+  try{
+    if(chatChannel){supabaseClient.removeChannel(chatChannel);chatChannel=null;}
+    chatChannel=supabaseClient.channel('online-chat-v3')
+      .on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(current==='chat')loadGlobalChat(true);})
+      .on('postgres_changes',{event:'*',schema:'public',table:'direct_messages'},()=>{if(current==='dm')loadDms(true);})
+      .subscribe();
+  }catch(_){}
+}
+function scrollChatToBottom(el){if(el)requestAnimationFrame(()=>{el.scrollTop=el.scrollHeight;});}
+async function loadGlobalChat(shouldScroll=false){
+  const list=$('chatList');if(!list||!onlineSession)return;
+  const result=await supabaseClient.from('global_messages').select('id,body,created_at,sender_id').order('created_at',{ascending:false}).limit(50);
+  if(result.error){list.innerHTML=`<div class="empty">${safeText(result.error.message)}</div>`;return;}
+  const messages=[...(result.data||[])].reverse();
+  const ids=[...new Set(messages.map(m=>m.sender_id).filter(Boolean))];
+  const profilesResult=ids.length?await supabaseClient.from('profiles').select('id,username,role,photo_url').in('id',ids):{data:[]};
+  const profileMap=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+  list.innerHTML=messages.map(m=>{
+    const p=profileMap.get(m.sender_id)||(m.sender_id===onlineSession.user.id?onlineProfile:null);
+    const avatar=p?.photo_url?`<img class="chat-avatar" src="${safeText(p.photo_url)}" alt="">`:'<span class="chat-avatar"></span>';
+    return `<div class="chat-message"><div class="chat-author">${avatar}<strong>${safeText(p?.username||'kullanıcı')}</strong><span class="role-tag">${roleLabel(p)}</span></div><small>${safeText(m.body)}</small></div>`;
+  }).join('')||'<div class="empty">Henüz mesaj yok.</div>';
+  if(shouldScroll)scrollChatToBottom(list);
+}
+async function sendGlobal(){
+  if(isSendingChat)return;
+  const input=$('globalInput'),body=input?.value.trim();
+  if(!body||!onlineSession)return;
+  isSendingChat=true;
+  const result=await supabaseClient.from('global_messages').insert({sender_id:onlineSession.user.id,body});
+  isSendingChat=false;
+  if(!result.error){input.value='';await loadGlobalChat(true);}
+}
+async function loadDms(shouldScroll=false){
+  const list=$('dmList');if(!list||!onlineSession)return;
+  const result=await supabaseClient.from('direct_messages').select('id,body,created_at,sender_id,recipient_id').or(`sender_id.eq.${onlineSession.user.id},recipient_id.eq.${onlineSession.user.id}`).order('created_at',{ascending:false}).limit(50);
+  if(result.error){list.innerHTML=`<div class="empty">${safeText(result.error.message)}</div>`;return;}
+  const messages=[...(result.data||[])].reverse();
+  const ids=[...new Set(messages.flatMap(m=>[m.sender_id,m.recipient_id]).filter(Boolean))];
+  const profilesResult=ids.length?await supabaseClient.from('profiles').select('id,username,role').in('id',ids):{data:[]};
+  const profileMap=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+  list.innerHTML=messages.map(m=>{
+    const s=profileMap.get(m.sender_id),r=profileMap.get(m.recipient_id);
+    const label=m.sender_id===onlineSession.user.id?`Sen → ${safeText(r?.username||'kullanıcı')}`:`${safeText(s?.username||'kullanıcı')} → Sen`;
+    return `<div class="chat-message"><strong>${label}</strong><small>${safeText(m.body)}</small></div>`;
+  }).join('')||'<div class="empty">Henüz DM yok</div>';
+  if(shouldScroll)scrollChatToBottom(list);
+}
+async function sendDm(){
+  const username=$('dmUser')?.value.trim(),body=$('dmInput')?.value.trim();
+  if(!username||!body||!onlineSession)return;
+  const found=await supabaseClient.from('profiles').select('id').eq('username',username).maybeSingle();
+  if(!found.data)return;
+  await supabaseClient.from('direct_messages').insert({sender_id:onlineSession.user.id,recipient_id:found.data.id,body});
+  $('dmInput').value='';
+  await loadDms(true);
+}
+async function loadFriendsDetailed(){
+  if(!onlineSession)return;
+  const result=await supabaseClient.from('friendships').select('id,status,requester_id,addressee_id,requester:profiles!friendships_requester_id_fkey(username),addressee:profiles!friendships_addressee_id_fkey(username)').or(`requester_id.eq.${onlineSession.user.id},addressee_id.eq.${onlineSession.user.id}`);
+  const list=$('friendsList');if(!list)return;
+  list.innerHTML=(result.data||[]).map(f=>{
+    const inc=f.addressee_id===onlineSession.user.id,other=inc?f.requester:f.addressee;
+    return `<div class="card"><div class="row"><div><strong>${safeText(other?.username||'kullanıcı')}</strong> <span class="job-tag">${safeText(f.status)}</span></div>${inc&&f.status==='pending'?`<button class="action" type="button" data-action="acceptfriend:${f.id}">Kabul et</button>`:''}</div></div>`;
+  }).join('')||'<div class="empty">Henüz arkadaşın yok</div>';
+}
+async function searchFriends(){
+  const input=$('friendSearch');if(!input||!onlineSession)return;
+  const result=await supabaseClient.from('profiles').select('id,username,role').ilike('username',`%${input.value.trim()}%`).neq('id',onlineSession.user.id).limit(10);
+  friendResults=result.data||[];
+  const list=$('friendResults');if(!list)return;
+  list.innerHTML=friendResults.map(f=>`<div class="card"><div class="row"><div><strong>${safeText(f.username)}</strong><span class="role-tag">${roleLabel(f)}</span></div><button class="action" type="button" data-friend-id="${f.id}">Ekle</button></div></div>`).join('')||'<div class="empty">Kullanıcı bulunamadı</div>';
+  list.querySelectorAll('[data-friend-id]').forEach(btn=>btn.addEventListener('click',async()=>{
+    await supabaseClient.from('friendships').insert({requester_id:onlineSession.user.id,addressee_id:btn.dataset.friendId});
+    loadFriendsDetailed();
+  }));
+}
+async function loadAdminUsers(){
+  const list=$('adminUsersList');if(!list)return;
+  const result=await supabaseClient.from('profiles').select('id,username,role,bio').limit(30);
+  if(result.error){list.innerHTML=`<div class="empty">${safeText(result.error.message)}</div>`;return;}
+  adminUsers=result.data||[];
+  list.innerHTML=adminUsers.map(u=>`<div class="card"><div class="row"><div><strong>${safeText(u.username||'kullanıcı')}</strong><span class="role-tag">${roleLabel(u)}</span><p style="margin:4px 0 0">ID: ${safeText(u.id)}</p></div><button class="action" type="button" data-action="admin-makefounder:${safeText(u.id)}">Kurucu Yap</button></div></div>`).join('')||'<div class="empty">Profil yok</div>';
+}
+async function uploadProfilePhoto(file){
+  if(!file||!onlineSession)return;
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    const img=new Image();
+    img.onload=async()=>{
+      const canvas=document.createElement('canvas'),size=256;
+      canvas.width=size;canvas.height=size;
+      const scale=Math.max(size/img.width,size/img.height);
+      const w=img.width*scale,h=img.height*scale;
+      canvas.getContext('2d').drawImage(img,(size-w)/2,(size-h)/2,w,h);
+      const photo=canvas.toDataURL('image/jpeg',.78);
+      const res=await supabaseClient.from('profiles').update({photo_url:photo}).eq('id',onlineSession.user.id);
+      if(res.error){log(`Fotoğraf hatası: ${res.error.message}`);return;}
+      state.photo=photo;onlineProfile={...onlineProfile,photo_url:photo};
+      commit();renderSide();
+      if(current==='chat')loadGlobalChat(true);
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+const THEMES={
+  klasik:{ad:'Klasik',c:'--b:#0b0d10;--t:#0b0d10;--m:#ffd166;--a:#61d8e5;--c:#252b36',css:[]},
+  limon:{ad:'Limon',c:'--b:#101411;--t:#101411;--m:#f2f4ee;--a:#c8f560;--c:#f2f4ee',css:['skinModern']},
+  fabrika:{ad:'Limon Fabrika',c:'--b:#101411;--t:#c8f560;--m:#f2f4ee;--a:#c8f560;--c:#2b322b',css:['skinModern','skinFab'],fab:true},
+  gri:{ad:'Gri Yeşil',c:'--b:#141716;--t:#9fae9b;--m:#e6e8e4;--a:#9fae9b;--c:#343a36',css:['skinModern','skinFab','skinGri'],fab:true}
+};
+const THEME_KEY='ekonomik-istasyon:tema';
+let theme=THEMES[readStore(THEME_KEY)]?readStore(THEME_KEY):'klasik';
+function applyTheme(key){
+  if(!THEMES[key])return;
+  theme=key;writeStore(THEME_KEY,key);
+  ['skinModern','skinFab','skinGri'].forEach(id=>{$(id).disabled=!THEMES[key].css.includes(id);});
+  document.querySelector('meta[name="theme-color"]').content=THEMES[key].c.split(';')[1].split(':')[1];
+}
+const themePicker=()=>`<div class="card" style="margin-bottom:10px"><h3>Temalar</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme ${k===theme?'on':''}" data-action="theme-${k}" aria-pressed="${k===theme}"><span class="prev" style="${t.c}" aria-hidden="true"><i class="top">${t.fab?'<i class="fac"></i>':''}</i><i class="money"></i><i></i><i></i><i class="btn"></i></span>${t.ad}${k===theme?' ✓':''}</button>`).join('')}</div></div>`;
+function renderView(){
+  const viewEl=$('view');if(!viewEl)return;
+  viewEl.dataset.screen=current;
+  let html='';
+  if(current==='overview'&&theme==='klasik')html=`<h2>Şirket merkezi</h2><p class="sub">Üretim zincirini yönet, hammaddeyi işlenmiş ürüne çevir.</p><div class="grid"><article class="card"><h3>Depo & Envanter</h3><div class="row"><span>Hammadde</span><strong>${state.raw} ton</strong></div><div class="bar"><i style="width:${Math.min(100,state.raw/2)}%"></i></div><div class="row"><span>İşlenmiş Çelik</span><strong>${state.iron} blok</strong></div><div class="bar"><i style="width:${Math.min(100,state.iron*5)}%"></i></div><div class="row"><span>Makine Parçası</span><strong>${state.parts} set</strong></div><div class="bar"><i style="width:${Math.min(100,state.parts*10)}%"></i></div><div class="row"><span>Ağır Sanayi Aracı</span><strong>${state.machinery} adet</strong></div><div class="bar"><i style="width:${Math.min(100,state.machinery*20)}%"></i></div></article></div>`;
+  else if(current==='overview'&&theme==='limon')html=`<div class="factory"><div class="r" style="border:0;padding-top:0"><b>${state.factories?state.factories+' fabrika':'Henüz fabrikan yok'}</b><b>${state.factories?'%'+(100-state.factoryWear)+' sağlam':''}</b></div><div class="bar"><i style="width:${state.factories?100-state.factoryWear:0}%"></i></div>${[['Hammadde',state.raw+' ton'],['Çelik',state.iron+' blok'],['Parça',state.parts+' set'],['Araç',state.machinery+' adet']].map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join('')}</div>`;
+  else if(current==='overview')html=`<p class="sub">Üretim hattı${state.factories?' · %'+(100-state.factoryWear)+' sağlam':' · henüz fabrikan yok'}</p><div class="chain">${[[state.raw,'ham'],[state.iron,'çelik'],[state.parts,'parça'],[state.machinery,'araç']].map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('<i>»</i>')}</div>${state.factories?button('Çelik erit (10 ham)','craft-iron',state.raw<10||state.factoryWear>=100,'craft'):button('Fabrika kurmaya git','tab-factory',false,'craft')}<div class="ticker">${Object.entries(state.prices).map(([k,p])=>`<span>${k} ${fmt(p)}</span>`).join('')}</div>`;
+  else if(current==='sell')html=`<h2>Satış</h2><p class="sub">Depoda: ${state.iron} çelik, ${state.parts} parça, ${state.machinery} araç. Sönük düğme, yeterli ürün yok demek.</p><div class="grid">${button('5 Çelik sat (₺750)','sell-iron',state.iron<5)}${button('2 Parça sat (₺900)','sell-parts',state.parts<2)}${button('1 Araç sat (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı araç sat (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}${button('Üretime git','tab-factory')}</div>`;
+  else if(current==='factory')html=`<h2>Üretim & İmalat Hattı</h2><p class="sub">Derin üretim zinciri ve tesis aşınma durumu.</p><div class="grid">${state.factories?`<article class="card"><div class="row"><div><h3>Fabrika Aşınma Durumu</h3><p>Aşınma: %${state.factoryWear}</p></div>${button('Bakım Yap (₺1.000 + 5 Ham)','repair-factory',state.factoryWear===0||state.money<1000||state.raw<5)}</div><div class="bar"><i style="width:${state.factoryWear}%;background:${state.factoryWear>70?'var(--red)':'var(--green)'}"></i></div></article><article class="card"><div class="row"><div><h3>1. Çelik Eritme Hattı</h3><p>10 Ton Ham → 5 Blok Çelik</p></div>${button('Çelik Erit','craft-iron',state.raw<10||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>2. Hassas Parça Atölyesi</h3><p>2 Blok Çelik → 1 Set Parça</p></div>${button('Parça İmal Et','craft-parts',state.iron<2||state.factoryWear>=100)}</div></article><article class="card"><div class="row"><div><h3>3. Ağır Sanayi Montaj</h3><p>3 Set Parça + 5 Ton Ham → 1 Araç</p></div>${button('Araç Montajla','craft-machinery',state.parts<3||state.raw<5||state.factoryWear>=100)}</div></article>`:'<div class="empty">Henüz fabrikan yok.</div>'}<article class="card"><div class="row"><div><h3>Yeni Fabrika Kur</h3><p>Maliyet: ₺3.500 (1 arsa gerekir).</p></div>${button('Fabrika kur','build',state.land<1||state.money<3500)}</div></article><article class="card"><div class="row"><div><h3>Hammadde Tüccarı</h3><p>10 ton hammadde al (₺500).</p></div>${button('₺500 al','raw',state.money<500)}</div></article><article class="card"><h3>Piyasaya Satış</h3><div class="choice-row">${button('5 Çelik (₺750)','sell-iron',state.iron<5)}${button('2 Parça (₺900)','sell-parts',state.parts<2)}</div><div class="choice-row" style="margin-top:8px">${button('1 Araç (₺2.200)','sell-machinery',state.machinery<1)}${button('Markalı Araç (₺2.800)','sellbranded-machinery',state.machinery<1||!state.brand)}</div></article></div>`;
+  else if(current==='land')html=`<h2>Arsa pazarı</h2><div class="grid"><article class="card"><div class="row"><div><h3>Sanayi arsası</h3><p>Fiyat: ₺1.800.</p></div>${button('Satın al','buyland',state.money<1800)}</div></article><article class="card"><div class="row"><div><h3>Arsa portföyün</h3><p>${state.land} adet arsan var.</p></div>${button('Arsa sat','sellland',state.land<1)}</div></article></div>`;
+  else if(current==='market')html=`<h2>Merkez Borsa</h2><div class="grid">${Object.entries(state.prices).map(([s,p])=>`<article class="card stock"><div><strong>${s}</strong><small>${s==='DEM'?'Demir Sanayi':s==='TEK'?'Teknoloji A.Ş.':'Anadolu Gıda'}</small></div><strong class="accent">${fmt(p)}</strong><div>${button('Al','buy-'+s,state.money<p)} ${button('Sat','sell-'+s,state.stocks[s]<1)}</div></article>`).join('')}</div>`;
+  else if(current==='tasks')html=`<h2>Para kazan</h2><article class="card"><h3>${safeText(mathQuestion.text)}</h3><input class="field" id="mathInput" inputmode="numeric" placeholder="Cevabın"><div class="choice-row">${button('Kontrol et','mathcheck')}${button('Yeni soru','mathnew')}</div></article>`;
+  else if(current==='jobs')html=`<h2>Şirketler</h2><div class="grid">${['Nova Holding','Atlas Teknoloji','Birlik Üretim'].map(c=>`<article class="card"><h3>${c}</h3>${state.job===c?'<span class="job-tag">Çalışıyorsun</span>':button('Başvur','apply-'+c)}</article>`).join('')}</div>`;
+  else if(current==='brand')html=`<h2>Marka merkezi</h2><div class="card"><input class="field" id="brandInput" value="${safeText(state.brand)}" maxlength="24" placeholder="Marka adı">${button('Markayı kaydet','savebrand')}</div>`;
+  else if(current==='staff')html=`<h2>Çalışanlar</h2><div class="grid"><article class="card"><div class="row"><div><h3>İşçi (${state.employees.worker})</h3><p>Çelik bonusu · ₺100</p></div>${button('İşe al','hire-worker',state.money<100)}</div></article><article class="card"><div class="row"><div><h3>Mühendis (${state.employees.engineer})</h3><p>Parça bonusu · ₺250</p></div>${button('İşe al','hire-engineer',state.money<250)}</div></article><article class="card"><div class="row"><div><h3>Yönetici (${state.employees.manager})</h3><p>Aşınma azaltır · ₺500</p></div>${button('İşe al','hire-manager',state.money<500)}</div></article>${button('Maaşları öde','payroll',state.money<50)}</div>`;
+  else if(current==='bank')html=`<h2>Banka</h2><div class="card"><h3>Borç: ${fmt(state.loan)}</h3><div class="choice-row">${button('Kredi al','loan',state.loan>0)}${button('Borcu öde','payloan',state.loan<1||state.money<state.loan)}</div></div>`;
+  else if(current==='tender')html=`<h2>İhaleler</h2><div class="card"><h3>Şehir ulaşım ihalesi</h3>${state.bid?`<span class="job-tag">Teklif: ${fmt(state.bid)}</span>`:button('Teklif ver (₺1.000)','bid',state.money<1000)}</div>`;
+  else if(current==='holding')html=`<h2>Holding</h2><div class="card"><h3>${state.holdings.length?'Holding aktif':'Holding yok'}</h3>${state.holdings.length?'<span class="job-tag">Sahip</span>':button('Holding kur','createholding',state.factories<2||state.land<3||state.money<10000)}</div>`;
+  else if(current==='city')html=`<h2>Şehir haritası</h2><div class="grid">${['Merkez','Liman','Teknopark','Sanayi'].map(z=>`<article class="card"><div class="row"><h3>${z}</h3>${button(state.zone===z?'Seçildi':'Seç','zone-'+z,state.zone===z)}</div></article>`).join('')}</div>`;
+  else if(current==='news')html=`<h2>Haberler</h2><div class="card"><h3>Derin Üretim Zinciri</h3><p>Hammaddeyi çelik ve parçaya çevirip ağır sanayi aracı olarak sat.</p></div>`;
+  else if(current==='friends')html=`<h2>Arkadaşlar</h2><div class="chat-input"><input class="field" id="friendSearch" placeholder="Kullanıcı adı">${button('Ara','searchfriends')}</div><div id="friendResults" class="grid"></div><h3>Arkadaş listen</h3><div id="friendsList" class="grid"></div>`;
+  else if(current==='dm')html=`<h2>DM</h2><div class="chat-list" id="dmList"></div><input class="field" id="dmUser" placeholder="Alıcı kullanıcı adı"><div class="chat-input"><input class="field" id="dmInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','senddm')}</div>`;
+  else if(current==='chat')html=`<h2>Genel Chat</h2><div class="chat-list" id="chatList"></div><div class="chat-input"><input class="field" id="globalInput" maxlength="1000" placeholder="Mesaj yaz">${button('Gönder','sendglobal')}</div>`;
+  else if(current==='profile')html=`<h2>Profil</h2>${themePicker()}<div class="card"><input class="field" id="nameInput" value="${safeText(state.name)}" maxlength="20" placeholder="Kullanıcı adı"><input class="field" id="companyInput" value="${safeText(state.company)}" maxlength="24" placeholder="Şirket adı"><textarea class="field" id="bioInput" maxlength="120" placeholder="Biyografi">${safeText(state.bio)}</textarea><input class="profile-photo" id="photoInput" type="file" accept="image/*">${button('Profili kaydet','saveprofile')}</div><div class="card" style="margin-top:10px"><h3>Şifre değiştir</h3><input class="field" id="profileNewPass" type="password" minlength="6" placeholder="Yeni şifre">${button('Güncelle','profile-changepass')}</div><div class="card" style="margin-top:10px"><h3>Oyunu sıfırla</h3>${deletePending?'<input class="field" id="deleteInput" placeholder="ONAYLA yaz"><div class="choice-row">'+button('Kalıcı sıfırla','confirmdelete',false,'danger')+button('Vazgeç','canceldelete')+'</div>':button('Oyunu sıfırla','deleteaccount',false,'danger')}</div>`;
+  else if(current==='admin'){
+    if(!canAccessAdmin())html=`<h2>Yetkisiz Erişim</h2><div class="empty">Admin yetkin yok.</div>`;
+    else if(!adminUnlocked)html=`<h2>Admin Girişi</h2>${adminStatusMsg?`<div class="card"><p class="accent" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><input class="field" id="adminPinInput" type="password" placeholder="Özel admin şifresi">${button('Paneli Aç','admin-unlock')}</div>`;
+    else html=`<h2>Admin Paneli</h2>${adminStatusMsg?`<div class="card"><p class="good" style="margin:0">${safeText(adminStatusMsg)}</p></div>`:''}<div class="card"><h3>Kendi Bakiye & Kaynak</h3><input class="field" id="adminMoneyInput" type="number" placeholder="Tutar (0, 10000, 100000)"><div class="choice-row">${button('+ Ekle','admin-addmoney')}${button('Ayarla','admin-setmoney')}</div><div class="choice-row" style="margin-top:8px">${button('+50 Ham & +20 Çelik','admin-addstock')}${button('+2 Fabrika & +2 Arsa','admin-addassets')}</div></div><div class="card"><h3>Herkesin Bakiyesini Ayarla</h3><input class="field" id="adminTargetUserInput" placeholder="Hedef kullanıcı adı veya ID"><input class="field" id="adminTargetMoneyInput" type="number" min="0" placeholder="Yeni bakiye (0, 10000, 100000)">${button('Bakiyeyi Ayarla','admin-settargetmoney')}</div><div class="card"><h3>Admin Şifresi</h3><input class="field" id="adminNewPinInput" type="text" maxlength="32" placeholder="Yeni admin şifresi"><div class="choice-row">${button('Kaydet','admin-setpin')}${button('Sıfırla','admin-resetpin')}</div></div><div class="card"><h3>Duyuru</h3><input class="field" id="adminAnnounceInput" maxlength="500" placeholder="Duyuru mesajı">${button('Gönder','admin-announce')}</div><div class="card"><h3>Kullanıcı Profilleri</h3><div class="row" style="margin-bottom:8px"><span>Kayıtlı kullanıcılar</span>${button('Yenile','admin-loadusers')}</div><div id="adminUsersList" class="grid"></div></div>`;
+  }
+  viewEl.innerHTML=html;
+  if(current==='chat'){loadGlobalChat(true);$('globalInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendGlobal();}});}
+  else if(current==='dm'){loadDms(true);$('dmInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendDm();}});}
+  else if(current==='friends')loadFriendsDetailed();
+  else if(current==='admin'&&canAccessAdmin()&&adminUnlocked)loadAdminUsers();
+  const photoInput=$('photoInput');
+  if(photoInput&&onlineSession)photoInput.onchange=()=>uploadProfilePhoto(photoInput.files[0]);
+}
+
+async function handleAction(name){
+  if(name.startsWith('theme-')){applyTheme(name.slice(6));render();return;}
+  if(name==='signout'){
+    recoveryMode=false;
+    const ok=await flush();
+    if(!ok&&dirty&&!confirm('Son değişiklikler buluta gönderilemedi (bu cihazda saklı). Yine de çıkılsın mı?'))return;
+    try{await supabaseClient.auth.signOut({scope:'local'});}catch(_){}
+    resetLocalSession();
+    return;
+  }
+  if(!ready)return;
+  if(name.startsWith('tab-')){current=name.slice(4);render();$('view').scrollIntoView?.({behavior:'smooth'});return;}
+  if(name==='searchfriends'){await searchFriends();return;}
+  if(name==='sendglobal'){await sendGlobal();return;}
+  if(name==='senddm'){await sendDm();return;}
+  if(name.startsWith('acceptfriend:')){await supabaseClient.from('friendships').update({status:'accepted'}).eq('id',name.split(':')[1]);await loadFriendsDetailed();return;}
+  if(name==='profile-changepass'){
+    const pass=($('profileNewPass')?.value||'').trim();
+    if(pass.length<6){log('En az 6 karakter gir.');return;}
+    const {error}=await supabaseClient.auth.updateUser({password:pass});
+    log(error?`Hata: ${error.message}`:'Şifre güncellendi.');
+    return;
+  }
+  if(name.startsWith('admin-')){
+    if(!canAccessAdmin())return;
+    if(name==='admin-unlock'){
+      if(($('adminPinInput')?.value||'').trim()===getAdminPin()){adminUnlocked=true;adminStatusMsg='Admin paneli açıldı.';}
+      else adminStatusMsg='Şifre hatalı.';
+      render();return;
+    }
+    if(name==='admin-setpin'){
+      const p=($('adminNewPinInput')?.value||'').trim();
+      if(p.length<4)adminStatusMsg='En az 4 karakter gir.';
+      else{writeStore(ADMIN_PASS_KEY,p);adminStatusMsg='Admin şifresi güncellendi.';}
+      render();return;
+    }
+    if(!adminUnlocked){adminStatusMsg='Önce şifre gir.';render();return;}
+    if(name==='admin-resetpin'){writeStore(ADMIN_PASS_KEY,DEFAULT_ADMIN_PIN);adminStatusMsg='Şifre sıfırlandı.';render();return;}
+    if(name==='admin-addmoney'){const v=Number($('adminMoneyInput')?.value||0);state.money=Math.max(0,state.money+v);adminStatusMsg=`Nakdine ${fmt(v)} eklendi.`;}
+    else if(name==='admin-setmoney'){const v=Math.max(0,Number($('adminMoneyInput')?.value||0));state.money=v;adminStatusMsg=`Nakdin ${fmt(v)} yapıldı.`;}
+    else if(name==='admin-settargetmoney'){await setTargetMoney($('adminTargetUserInput')?.value,$('adminTargetMoneyInput')?.value);render();return;}
+    else if(name==='admin-addstock'){state.raw+=50;state.iron+=20;adminStatusMsg='+50 Ham & +20 Çelik eklendi.';}
+    else if(name==='admin-addassets'){state.factories+=2;state.land+=2;adminStatusMsg='+2 Fabrika & +2 Arsa eklendi.';}
+    else if(name==='admin-announce'){
+      const msg=$('adminAnnounceInput')?.value.trim();
+      if(msg&&onlineSession){await supabaseClient.from('global_messages').insert({sender_id:onlineSession.user.id,body:`[DUYURU] ${msg}`});$('adminAnnounceInput').value='';adminStatusMsg='Duyuru gönderildi.';}
+    }
+    else if(name==='admin-loadusers'){await loadAdminUsers();return;}
+    else if(name.startsWith('admin-makefounder:')){const r=await supabaseClient.from('profiles').update({role:'founder'}).eq('id',name.split(':')[1]);if(r.error)log(`Rol hatası: ${r.error.message}`);await loadAdminUsers();return;}
+    commit();render();return;
+  }
+
+  if(name==='craft-iron'&&state.raw>=10&&state.factoryWear<100){state.raw-=10;const g=5+state.employees.worker;state.iron+=g;state.factoryWear=Math.min(100,state.factoryWear+Math.max(2,5-state.employees.manager));log(`${g} çelik üretildi.`);}
+  else if(name==='craft-parts'&&state.iron>=2&&state.factoryWear<100){state.iron-=2;const g=1+state.employees.engineer;state.parts+=g;state.factoryWear=Math.min(100,state.factoryWear+Math.max(2,5-state.employees.manager));log(`${g} parça üretildi.`);}
+  else if(name==='craft-machinery'&&state.parts>=3&&state.raw>=5&&state.factoryWear<100){state.parts-=3;state.raw-=5;state.machinery++;state.factoryWear=Math.min(100,state.factoryWear+Math.max(3,8-state.employees.manager));log('1 ağır araç üretildi.');}
+  else if(name==='repair-factory'&&state.money>=1000&&state.raw>=5){state.money-=1000;state.raw-=5;state.factoryWear=0;log('Bakım yapıldı.');}
+  else if(name==='sell-iron'&&state.iron>=5){state.iron-=5;state.money+=750;log('5 çelik satıldı.');}
+  else if(name==='sell-parts'&&state.parts>=2){state.parts-=2;state.money+=900;log('2 parça satıldı.');}
+  else if(name==='sell-machinery'&&state.machinery>=1){state.machinery--;state.money+=2200;log('1 araç satıldı.');}
+  else if(name==='sellbranded-machinery'&&state.machinery>=1&&state.brand){state.machinery--;state.money+=2800;log('Markalı araç satıldı.');}
+  else if(name==='raw'&&state.money>=500){state.money-=500;state.raw+=10;log('10 ton hammadde alındı.');}
+  else if(name==='build'&&state.land>=1&&state.money>=3500){state.money-=3500;state.land--;state.factories++;log('Fabrika kuruldu.');}
+  else if(name==='buyland'&&state.money>=1800){state.money-=1800;state.land++;log('Arsa alındı.');}
+  else if(name==='sellland'&&state.land>=1){const g=Math.round(1800*(state.zone==='Liman'?1.2:1));state.money+=g;state.land--;log(`Arsa ${fmt(g)} satıldı.`);}
+  else if(name==='mathnew'){mathQuestion=createMathQuestion();render();return;}
+  else if(name==='mathcheck'){const a=($('mathInput')?.value||'').trim();if(a!==''&&Number(a)===mathQuestion.answer){state.money+=50;log('+₺50 kazanıldı.');mathQuestion=createMathQuestion();}else log('Yanlış cevap.');}
+  else if(name.startsWith('apply-')){const c=name.slice(6);if(Math.random()<.6){state.job=c;log(`${c} kabul etti.`);}else log(`${c} reddetti.`);}
+  else if(name.startsWith('buy-')){const s=name.slice(4),p=state.prices[s];if(p&&state.money>=p){state.money-=p;state.stocks[s]++;log(`${s} alındı.`);}}
+  else if(name.startsWith('sell-')){const s=name.slice(5),p=state.prices[s];if(p&&state.stocks[s]>0){state.stocks[s]--;state.money+=p;log(`${s} satıldı.`);}}
+  else if(name==='savebrand'){state.brand=($('brandInput')?.value||'').trim();log('Marka kaydedildi.');}
+  else if(name==='hire-worker'&&state.money>=100){state.money-=100;state.employees.worker++;log('İşçi alındı.');}
+  else if(name==='hire-engineer'&&state.money>=250){state.money-=250;state.employees.engineer++;log('Mühendis alındı.');}
+  else if(name==='hire-manager'&&state.money>=500){state.money-=500;state.employees.manager++;log('Yönetici alındı.');}
+  else if(name==='payroll'){const w=state.employees.worker*50+state.employees.engineer*(state.zone==='Teknopark'?75:100)+state.employees.manager*150;if(state.money>=w){state.money-=w;state.salaryPaid=true;log(`Maaş: ${fmt(w)}.`);}}
+  else if(name==='loan'&&state.loan===0){state.money+=5000;state.loan=6000;log('Kredi alındı.');}
+  else if(name==='payloan'&&state.money>=state.loan){state.money-=state.loan;state.loan=0;log('Borç ödendi.');}
+  else if(name==='bid'&&state.money>=1000){state.money-=1000;if(Math.random()<.4){state.money+=4000;log('İhale kazanıldı.');}else log('İhale kaybedildi.');}
+  else if(name==='createholding'&&state.factories>=2&&state.land>=3&&state.money>=10000){state.money-=10000;state.land-=3;state.factories-=2;state.holdings.push(state.company+' Holding');log('Holding kuruldu.');}
+  else if(name.startsWith('zone-')){state.zone=name.slice(5);log(`${state.zone} seçildi.`);}
+  else if(name==='saveprofile'){
+    state.name=($('nameInput')?.value||'').trim()||'Girişimci';
+    state.company=($('companyInput')?.value||'').trim()||'Yeni Şirket';
+    state.bio=($('bioInput')?.value||'').trim();
+    const r=await supabaseClient.from('profiles').update({username:state.name,bio:state.bio,photo_url:state.photo}).eq('id',onlineSession.user.id);
+    if(r.error){state.name=onlineProfile.username;log(`Profil kaydedilemedi: ${r.error.message}`);}
+    else{onlineProfile={...onlineProfile,username:state.name,bio:state.bio};$('onlineUser').textContent=state.name;log('Profil güncellendi.');}
+  }
+  else if(name==='deleteaccount'){deletePending=true;render();return;}
+  else if(name==='canceldelete'){deletePending=false;render();return;}
+  else if(name==='confirmdelete'){
+    if(($('deleteInput')?.value||'').trim().toUpperCase()==='ONAYLA'){
+      const keep={name:state.name,bio:state.bio,photo:state.photo};state=Object.assign(defaultState(),keep);deletePending=false;current='overview';commit();render();return;
+    }else log('ONAYLA yaz.');
+  }
+
+  commit();render();
+}
+
+function bindActions(){document.querySelectorAll('[data-action]').forEach(btn=>{btn.onclick=()=>handleAction(btn.dataset.action);});}
+function render(){syncAdminAccess();document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===current));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===current));renderSide();renderView();bindActions();}
+
+document.querySelector('[data-auth="signup"]')?.addEventListener('click',e=>{e.preventDefault();signUp();});
+document.querySelector('[data-auth="forgot"]')?.addEventListener('click',e=>{e.preventDefault();resetPassword();});
+$('saveNewPasswordBtn')?.addEventListener('click',e=>{e.preventDefault();saveRecoveredPassword();});
+$('authForm')?.addEventListener('submit',e=>{e.preventDefault();signIn();});
+
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+  // Supabase kilitlenmesin diye işlemler callback dışında yapılır
+  setTimeout(()=>{
+    if(event==='PASSWORD_RECOVERY'){recoveryMode=true;$('authScreen').style.display='grid';$('recoveryBox').style.display='block';showAuthMessage('Yeni şifreni belirle.');if(session)loadOnlineState(session);return;}
+    if(event==='SIGNED_OUT'){if(!recoveryMode)resetLocalSession();return;}
+    if(session)loadOnlineState(session);
+    else if(event==='INITIAL_SESSION'&&!recoveryMode)$('authScreen').style.display='grid';
+  },0);
+});
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();flush();}else{flush();refreshFromCloud();}});
+window.addEventListener('pagehide',()=>{save();flush();});
+window.addEventListener('online',()=>flush());
+setInterval(()=>{if(dirty)flush();},10000);
+if(!writeStore('ekonomik-istasyon:test','1'))showAuthMessage('Bu tarayıcı veri saklamıyor. Siteyi normal tarayıcıda aç.');
+
+document.querySelectorAll('.tab').forEach(tab=>{tab.addEventListener('click',()=>{current=tab.dataset.tab;$('mainMenu').classList.remove('open');$('menuToggle').setAttribute('aria-expanded','false');render();});});
+$('menuToggle')?.addEventListener('click',()=>{const open=$('mainMenu').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',open);});
+
+const BASE_PRICES={DEM:120,TEK:260,GIDA:80};
+setInterval(()=>{
+  if(!ready)return;
+  Object.keys(state.prices).forEach(k=>{
+    const base=BASE_PRICES[k]||100,p=state.prices[k];
+    const next=p+(base-p)*.05+p*(Math.random()-.5)*.12;
+    state.prices[k]=Math.round(Math.min(base*2.5,Math.max(base*.4,next)));
+  });
+  save();if(current==='market'||current==='overview')render();
+},5000);
+
+applyTheme(theme);
+render();
+</script>
+</body>
+</html>
