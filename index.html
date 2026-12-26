@@ -236,6 +236,11 @@ let onlineSession=null;
       <nav class="tabs menu" id="mainMenu">
         <button class="tab active" data-tab="overview">Şirket</button>
         <button class="tab" data-tab="factory">Fabrika</button>
+        <button class="tab" data-tab="goals">Görevler</button>
+        <button class="tab" data-tab="orders">Siparişler</button>
+        <button class="tab" data-tab="passive">Depo Toplama</button>
+        <button class="tab" data-tab="pmarket">Oyuncu Pazarı</button>
+        <button class="tab" data-tab="board">Liderlik</button>
         <button class="tab" data-tab="land">Arsa Pazarı</button>
         <button class="tab" data-tab="market">Borsa</button>
         <button class="tab" data-tab="jobs">Şirketler</button>
@@ -875,6 +880,145 @@ setInterval(()=>{
 
 applyTheme(theme);
 render();
+</script>
+<script>
+// ===== YENİ ÖZELLİKLER =====
+const ITEMS={iron:'Çelik',parts:'Parça',machinery:'Araç'};
+const TASKS=[
+  {id:'make',ad:'5 kez üretim yap',hedef:5,odul:1000,xp:40},
+  {id:'sell',ad:'3 kez satış yap',hedef:3,odul:1500,xp:50},
+  {id:'order',ad:'1 sipariş teslim et',hedef:1,odul:2000,xp:60}
+];
+const today=()=>new Date().toLocaleDateString('sv');
+function daily(){
+  if(!state.daily||state.daily.day!==today())state.daily={day:today(),make:0,sell:0,order:0,claimed:[]};
+  return state.daily;
+}
+const level=()=>1+Math.floor((state.xp||0)/100);
+const note=t=>{log(t);commit();};
+
+// Pasif üretim: her 10 dakika bir tur, en fazla 8 saat
+function pending(){
+  const turns=state.factories?Math.min(48,Math.max(0,Math.floor((Date.now()-(state.lastCollect||Date.now()))/600000))):0;
+  const iron=turns*Math.min(state.employees.worker,state.factories*5);
+  const parts=Math.floor(turns/3)*Math.min(state.employees.engineer,state.factories*3);
+  return {turns,iron,parts,wage:iron*40+parts*150};
+}
+function collect(){
+  const p=pending();
+  if(!p.iron&&!p.parts)return true;
+  if(state.money<p.wage){log(`Maaş için ${fmt(p.wage)} gerekiyor.`);return false;}
+  state.money-=p.wage;state.iron+=p.iron;state.parts+=p.parts;state.lastCollect=Date.now();
+  log(`Toplandı: ${p.iron} çelik, ${p.parts} parça. Maaş ${fmt(p.wage)}.`);return true;
+}
+
+function newOrder(){
+  const [item,unit,max]=[['iron',150,20],['parts',450,8],['machinery',2200,3]][Math.floor(Math.random()*3)];
+  const qty=1+Math.floor(Math.random()*max);
+  state.order={item,qty,pay:Math.round(qty*unit*(1.5+Math.random()*.5)),until:Date.now()+600000};
+}
+const EVENTS=[
+  ()=>{if(!state.factories)return null;state.factoryWear=Math.min(100,state.factoryWear+20);return 'Fabrikada küçük yangın! Aşınma +%20.';},
+  ()=>{if(!state.employees.worker)return null;state.lastCollect=Date.now();return 'İşçiler greve gitti, bekleyen üretim yandı.';},
+  ()=>{for(const k in state.prices)state.prices[k]=Math.round(state.prices[k]*.7);return 'Borsa çöktü! Hisseler %30 düştü.';},
+  ()=>{for(const k in state.prices)state.prices[k]=Math.round(state.prices[k]*1.3);return 'Borsa uçtu! Hisseler %30 yükseldi.';},
+  ()=>{state.raw+=20;return 'Tedarikçiden hediye: 20 ton hammadde.';},
+  ()=>{state.money+=1000;return 'Devlet teşviki: +₺1.000.';}
+];
+function gameTick(){
+  if(!ready||document.hidden)return;
+  let changed=false;const now=Date.now();
+  if(!state.lastCollect){state.lastCollect=now;changed=true;}
+  if(!state.order||state.order.until<now){newOrder();changed=true;}
+  if(!state.nextEvent){state.nextEvent=now+180000;changed=true;}
+  else if(state.nextEvent<now){
+    const msg=EVENTS[Math.floor(Math.random()*EVENTS.length)]();
+    state.nextEvent=now+180000+Math.random()*240000;changed=true;
+    if(msg){log('⚡ '+msg);renderSide();toast('⚡ '+msg);}
+  }
+  if(changed){commit();if(current==='orders')render();}
+}
+function toast(text){
+  const d=document.createElement('div');d.textContent=text;d.setAttribute('role','alert');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:30;max-width:420px;margin:auto;background:#f2f4ee;color:#101411;padding:14px;border-radius:14px;font:600 14px system-ui';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),5000);
+}
+setInterval(gameTick,5000);
+
+// Sunucu işlemleri (oyuncu pazarı)
+async function serverAction(fn,args){
+  if(!await flush()){log('Önce kayıt tamamlanmalı, tekrar dene.');return;}
+  const r=await supabaseClient.rpc(fn,args);
+  if(r.error)toast(r.error.message);
+  await refreshFromCloud();render();
+}
+async function loadBoard(){
+  const r=await supabaseClient.rpc('liderlik'),el=$('board');if(!el)return;
+  el.innerHTML=r.error?`<div class="empty">${safeText(r.error.message)}</div>`:(r.data||[]).map((u,i)=>`<div class="card"><div class="row"><strong>${['🥇','🥈','🥉'][i]||i+1+'.'} ${safeText(u.username)}</strong><span class="accent">${fmt(u.net)}</span></div></div>`).join('')||'<div class="empty">Henüz kimse yok.</div>';
+}
+async function loadListings(){
+  const r=await supabaseClient.from('market_listings').select('*').order('created_at',{ascending:false}).limit(50),el=$('listings');if(!el)return;
+  el.innerHTML=r.error?`<div class="empty">${safeText(r.error.message)}</div>`:(r.data||[]).map(l=>{
+    const mine=l.seller_id===onlineSession.user.id;
+    return `<div class="card"><div class="row"><div><strong>${Number(l.qty)} ${ITEMS[l.item]||''}</strong><p style="margin:4px 0 0">${safeText(l.seller_name)} · ${fmt(l.price)}</p></div>${button(mine?'Geri çek':'Satın al',(mine?'mcancel:':'mbuy:')+safeText(l.id),!mine&&state.money<l.price)}</div></div>`;
+  }).join('')||'<div class="empty">Pazarda ilan yok.</div>';
+  bindActions();
+}
+
+const baseRenderView=renderView;
+renderView=function(){
+  const el=$('view');
+  if(current==='goals'){
+    const d=daily();
+    el.innerHTML=`<h2>Görevler</h2><p class="sub">Seviye ${level()} · ${(state.xp||0)%100}/100 XP · satışlarda +%${Math.min(20,(level()-1)*2)}</p><div class="grid">${TASKS.map(t=>`<article class="card"><h3>${t.ad}</h3><p>${Math.min(d[t.id],t.hedef)}/${t.hedef} · ${fmt(t.odul)} + ${t.xp} XP</p>${d.claimed.includes(t.id)?'<span class="job-tag">Alındı</span>':button('Ödülü al','claim:'+t.id,d[t.id]<t.hedef)}</article>`).join('')}</div>`;
+  }else if(current==='orders'){
+    const o=state.order;
+    el.innerHTML=`<h2>Siparişler</h2>${o&&o.until>Date.now()?`<article class="card"><h3>${o.qty} ${ITEMS[o.item]} lazım</h3><p>Ödeme ${fmt(o.pay)} · ${Math.ceil((o.until-Date.now())/60000)} dakika kaldı · Depoda ${state[o.item]}</p>${button('Teslim et','deliver',state[o.item]<o.qty)}</article>`:'<div class="empty">Yeni sipariş birazdan gelecek.</div>'}`;
+  }else if(current==='passive'){
+    const p=pending();
+    el.innerHTML=`<h2>Depo toplama</h2><p class="sub">Sen yokken işçiler çelik, mühendisler parça üretir (en fazla 8 saat).</p><article class="card"><h3>${p.iron} çelik · ${p.parts} parça</h3><p>Ödenecek maaş: ${fmt(p.wage)}</p>${button('Topla ve maaş öde','collect',!p.iron&&!p.parts)}</article>`;
+  }else if(current==='board'){
+    el.innerHTML='<h2>En zengin 10</h2><div class="grid" id="board"></div>';loadBoard();
+  }else if(current==='pmarket'){
+    el.innerHTML=`<h2>Oyuncu pazarı</h2><article class="card"><h3>İlan ver</h3><select class="field" id="mItem">${Object.entries(ITEMS).map(([k,v])=>`<option value="${k}">${v} (depoda ${state[k]})</option>`).join('')}</select><input class="field" id="mQty" type="number" min="1" placeholder="Adet"><input class="field" id="mPrice" type="number" min="1" placeholder="Toplam fiyat (₺)">${button('Satışa koy','mlist')}</article><div class="grid" id="listings" style="margin-top:10px"></div>`;loadListings();
+  }else{
+    baseRenderView();
+    if(current==='staff'){el.querySelector('[data-action="payroll"]')?.remove();}
+  }
+};
+
+const baseHandle=handleAction;
+handleAction=async function(name){
+  if(!ready)return baseHandle(name);
+  const [cmd,arg]=name.split(':');
+  if(cmd==='claim'){
+    const d=daily(),t=TASKS.find(x=>x.id===arg);
+    if(t&&d[t.id]>=t.hedef&&!d.claimed.includes(t.id)){d.claimed.push(t.id);state.money+=t.odul;state.xp=(state.xp||0)+t.xp;note(`Görev tamam: +${fmt(t.odul)}`);}
+    render();return;
+  }
+  if(name==='deliver'){
+    const o=state.order;
+    if(o&&o.until>Date.now()&&state[o.item]>=o.qty){state[o.item]-=o.qty;state.money+=o.pay;daily().order++;state.xp=(state.xp||0)+20;newOrder();note(`Sipariş teslim edildi: +${fmt(o.pay)}`);}
+    render();return;
+  }
+  if(name==='collect'){collect();commit();render();return;}
+  if(name==='mlist'){
+    const qty=Math.floor(Number($('mQty').value)),price=Math.floor(Number($('mPrice').value));
+    if(!(qty>0&&price>0)){toast('Adet ve fiyat gir.');return;}
+    return serverAction('pazar_sat',{p_item:$('mItem').value,p_qty:qty,p_price:price});
+  }
+  if(cmd==='mbuy')return serverAction('pazar_al',{p_id:arg});
+  if(cmd==='mcancel')return serverAction('pazar_iptal',{p_id:arg});
+  // İşe alırken bekleyen üretim önce toplanır
+  if(name.startsWith('hire-')){if(!collect()){render();return;}state.lastCollect=Date.now();}
+  const before={iron:state.iron,parts:state.parts,machinery:state.machinery,money:state.money};
+  await baseHandle(name);
+  const made=name.startsWith('craft-')&&Object.keys(ITEMS).some(k=>state[k]>before[k]);
+  const sold=/^sell(branded)?-(iron|parts|machinery)$/.test(name)&&state.money>before.money;
+  if(made){daily().make++;state.xp=(state.xp||0)+5;}
+  if(sold){daily().sell++;state.xp=(state.xp||0)+5;state.money+=Math.round((state.money-before.money)*Math.min(20,(level()-1)*2)/100);}
+  if(made||sold){commit();render();}
+};
 </script>
 </body>
 </html>
