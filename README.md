@@ -1,1 +1,1 @@
-# Ekonomik-stasyon
+# EkonomiX
