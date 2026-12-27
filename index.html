@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
-<title>Ekonomik İstasyon</title>
+<title>EkonomiX</title>
 <style>
 :root{--bg:#0b0d10;--panel:#11141a;--panel2:#161a22;--line:#252b36;--text:#eef1f4;--muted:#9aa3b2;--green:#8ee3ad;--gold:#ffd166;--cyan:#61d8e5;--red:#ff7893}
 *{box-sizing:border-box}
@@ -184,7 +184,7 @@ let onlineSession=null;
 <body>
 <section class="auth-screen" id="authScreen">
   <form class="auth-box" id="authForm">
-    <div class="eyebrow">ekonomik istasyon // online</div>
+    <div class="eyebrow" style="text-transform:none">EkonomiX // online</div>
     <h2>Hesabına giriş yap</h2>
     <p>Oturumun cihazda açık kalır ve her hesap kendi verisini saklar.</p>
     <input class="field" id="authEmail" type="email" autocomplete="email" placeholder="E-posta">
@@ -207,8 +207,8 @@ let onlineSession=null;
 <main class="app">
   <header>
     <div>
-      <div class="eyebrow e-old">mobil ekonomi simülasyonu // v3</div><div class="eyebrow e-new">Ekonomi İmparatorluğu</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
-      <h1>Ekonomi<br>İmparatorluğu</h1>
+      <div class="eyebrow e-old"</div><div class="eyebrow e-new">EkonomiX</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
+      <h1>EkonomiX</h1>
     </div>
     <div class="wallet"><small>nakit</small><strong id="money">₺10.000</strong></div>
 <svg viewBox="0 0 320 110" aria-hidden="true"><g id="smoke"><circle class="smoke" cx="232" cy="30" r="7" fill="var(--on)"/><circle class="smoke two" cx="272" cy="36" r="5" fill="var(--on)"/></g>
@@ -241,6 +241,9 @@ let onlineSession=null;
         <button class="tab" data-tab="passive">Depo Toplama</button>
         <button class="tab" data-tab="pmarket">Oyuncu Pazarı</button>
         <button class="tab" data-tab="board">Liderlik</button>
+        <button class="tab" data-tab="season">Sezon</button>
+        <button class="tab" data-tab="alliance">Birlikler</button>
+        <button class="tab" data-tab="auction">Açık Artırma</button>
         <button class="tab" data-tab="land">Arsa Pazarı</button>
         <button class="tab" data-tab="market">Borsa</button>
         <button class="tab" data-tab="jobs">Şirketler</button>
@@ -251,7 +254,7 @@ let onlineSession=null;
         <button class="tab" data-tab="tender">İhaleler</button>
         <button class="tab" data-tab="holding">Holding</button>
         <button class="tab" data-tab="city">Şehir</button>
-        <button class="tab" data-tab="news">Haberler</button>
+        <button class="tab" data-tab="news">Gazete</button>
         <button class="tab" data-tab="friends">Arkadaşlar</button>
         <button class="tab" data-tab="dm">DM</button>
         <button class="tab" data-tab="chat">Genel Chat</button>
@@ -582,12 +585,12 @@ async function loadGlobalChat(shouldScroll=false){
   if(result.error){list.innerHTML=`<div class="empty">${safeText(result.error.message)}</div>`;return;}
   const messages=[...(result.data||[])].reverse();
   const ids=[...new Set(messages.map(m=>m.sender_id).filter(Boolean))];
-  const profilesResult=ids.length?await supabaseClient.from('profiles').select('id,username,role,photo_url').in('id',ids):{data:[]};
+  const profilesResult=ids.length?await supabaseClient.from('profiles').select('*').in('id',ids):{data:[]};
   const profileMap=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
   list.innerHTML=messages.map(m=>{
     const p=profileMap.get(m.sender_id)||(m.sender_id===onlineSession.user.id?onlineProfile:null);
     const avatar=p?.photo_url?`<img class="chat-avatar" src="${safeText(p.photo_url)}" alt="">`:'<span class="chat-avatar"></span>';
-    return `<div class="chat-message"><div class="chat-author">${avatar}<strong>${safeText(p?.username||'kullanıcı')}</strong><span class="role-tag">${roleLabel(p)}</span>${canAccessAdmin()&&!m.deleted_reason?`<button class="action danger" type="button" style="margin-left:auto;padding:3px 9px" data-chatdel="${safeText(m.id)}">Sil</button>`:''}</div><small>${m.deleted_reason?`<em>Bu mesaj silindi. Gerekçe: ${safeText(m.deleted_reason)}</em>`:safeText(m.body)}</small></div>`;
+    return `<div class="chat-message"><div class="chat-author">${avatar}<strong>${safeText(p?.username||'kullanıcı')}</strong><span>${safeText(p?.badge||'')}</span><span class="role-tag">${roleLabel(p)}</span>${canAccessAdmin()&&!m.deleted_reason?`<button class="action danger" type="button" style="margin-left:auto;padding:3px 9px" data-chatdel="${safeText(m.id)}">Sil</button>`:''}</div><small>${m.deleted_reason?`<em>Bu mesaj silindi. Gerekçe: ${safeText(m.deleted_reason)}</em>`:safeText(m.body)}</small></div>`;
   }).join('')||'<div class="empty">Henüz mesaj yok.</div>';
   list.querySelectorAll('[data-chatdel]').forEach(b=>{b.onclick=()=>deleteMessage(b.dataset.chatdel);});
   if(shouldScroll)scrollChatToBottom(list);
@@ -925,14 +928,17 @@ const EVENTS=[
   ()=>{state.raw+=20;return 'Tedarikçiden hediye: 20 ton hammadde.';},
   ()=>{state.money+=1000;return 'Devlet teşviki: +₺1.000.';}
 ];
+const HINTS=['Uzmanlar uyarıyor: eski tesislerde yangın riski!','Sendikalarda hareketlilik: grev kapıda mı? Depoyu topla.','Borsada panik beklentisi: elindekini satmayı düşün.','Yatırımcılar iyimser: borsada yükseliş kokusu.','Tedarikçiler cömert bir gün geçiriyor.','Ankara\'dan teşvik paketi sinyali.'];
 function gameTick(){
   if(!ready||document.hidden)return;
   let changed=false;const now=Date.now();
+  if(state.nextEventId==null){state.nextEventId=Math.floor(Math.random()*EVENTS.length);changed=true;}
   if(!state.lastCollect){state.lastCollect=now;changed=true;}
   if(!state.order||state.order.until<now){newOrder();changed=true;}
   if(!state.nextEvent){state.nextEvent=now+180000;changed=true;}
   else if(state.nextEvent<now){
-    const msg=EVENTS[Math.floor(Math.random()*EVENTS.length)]();
+    const msg=EVENTS[state.nextEventId??Math.floor(Math.random()*EVENTS.length)]();
+    state.nextEventId=Math.floor(Math.random()*EVENTS.length);
     state.nextEvent=now+180000+Math.random()*240000;changed=true;
     if(msg){log('⚡ '+msg);renderSide();toast('⚡ '+msg);}
   }
@@ -1018,6 +1024,101 @@ handleAction=async function(name){
   if(made){daily().make++;state.xp=(state.xp||0)+5;}
   if(sold){daily().sell++;state.xp=(state.xp||0)+5;state.money+=Math.round((state.money-before.money)*Math.min(20,(level()-1)*2)/100);}
   if(made||sold){commit();render();}
+};
+</script>
+<script>
+// ===== GAZETE, BİRLİK, ARTIRMA, BAŞARIMLAR, SEZON =====
+const BADGES=[
+  ['💰','İlk milyon',()=>state.money>=1000000],
+  ['🏭','Sanayi devi',()=>state.factories>=10],
+  ['🗺️','Toprak ağası',()=>state.land>=10],
+  ['⚙️','Usta üretici',()=>(state.totalMade||0)>=100],
+  ['🤝','Sipariş kralı',()=>(state.totalOrders||0)>=10],
+  ['👑','Holding patronu',()=>state.holdings.length>=1]
+];
+let sentBadge=null;
+function checkBadges(){
+  if(!ready)return;
+  state.badges=state.badges||[];
+  BADGES.forEach(([icon,ad,ok])=>{if(!state.badges.includes(ad)&&ok()){state.badges.push(ad);toast(`${icon} Başarım açıldı: ${ad}`);commit();}});
+  const icons=BADGES.filter(b=>state.badges.includes(b[1])).map(b=>b[0]).join('');
+  if(icons&&sentBadge!==loadedUser+icons){
+    sentBadge=loadedUser+icons;
+    supabaseClient.from('profiles').update({badge:icons}).eq('id',loadedUser).then(()=>{});
+  }
+}
+setInterval(checkBadges,4000);
+
+// Büyüyen fabrika çizimi
+const baseSide=renderSide;
+renderSide=function(){
+  baseSide();
+  const svg=document.querySelector('header svg');if(!svg)return;
+  let g=svg.querySelector('#grow');
+  if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='grow';g.setAttribute('fill','var(--on)');svg.appendChild(g);}
+  const n=Math.max(0,state.factories-1);
+  let h='';
+  for(let i=0;i<Math.min(n,4);i++){const x=[2,286,16,304][i],t=[78,66,56,50][i];h+=`<rect x="${x}" y="${t}" width="12" height="${110-t}"/>`;}
+  if(n>=5)h+='<path d="M196 70l14-12v12l14-12v12z"/>';
+  g.innerHTML=h;
+  $('smoke').setAttribute('opacity',state.factoryWear>70?'1':'.55');
+};
+
+async function call(fn,args,el){
+  const r=await supabaseClient.rpc(fn,args);
+  if(r.error&&$(el))$(el).innerHTML=`<div class="empty">${safeText(r.error.message)}</div>`;
+  return r.error?null:r.data;
+}
+async function loadAlliances(){
+  const d=await call('birlik_listesi',{},'alliances');const el=$('alliances');if(!d||!el)return;
+  const me=d.find(a=>a.uyeyim);
+  const card=a=>`<div class="card"><h3>${safeText(a.name)}</h3><p>Kasa ${fmt(a.kasa)} · ${(a.uyeler||[]).map(safeText).join(', ')}</p>${me?'':button('Katıl','ajoin:'+a.id)}</div>`;
+  el.innerHTML=(me?card(me)+`<div class="card"><input class="field" id="aMoney" type="number" min="1" placeholder="Bağış tutarı">${button('Kasaya koy','agive')}${me.sahip?`<div class="choice-row" style="margin-top:8px">${button('Dev ihale (₺20.000)','abid',me.kasa<20000)}${button('Kasayı paylaştır','ashare',me.kasa<1)}</div>`:''}<div style="margin-top:8px">${button(me.sahip?'Birliği dağıt':'Ayrıl','aleave',false,'danger')}</div></div>`:`<div class="card"><input class="field" id="aName" maxlength="24" placeholder="Birlik adı">${button('Birlik kur (₺5.000)','acreate',state.money<5000)}</div>`)+d.filter(a=>a!==me).map(card).join('');
+  bindActions();
+}
+async function loadAuction(){
+  const a=await call('artirma',{},'auction');const el=$('auction');if(!a||!el)return;
+  el.innerHTML=`<div class="card"><h3>${Number(a.qty)} ${a.prize==='land'?'arsa':'fabrika'}</h3><p>En yüksek: ${a.top_bid?fmt(a.top_bid)+' · '+safeText(a.top_name):'teklif yok'}<br>Gece 00.00'da biter. Geçilirsen paran geri gelir.</p><input class="field" id="bid" type="number" placeholder="En az ${Math.max(1000,a.top_bid+100)}">${button('Teklif ver','aoffer')}</div>`;
+  bindActions();refreshFromCloud();
+}
+async function loadSeason(){
+  const d=await call('sezon',{},'season');const el=$('season');if(!d||!el)return;
+  const row=(a,b)=>`<div class="card"><div class="row"><strong>${a}</strong><span class="accent">${b}</span></div></div>`;
+  el.innerHTML=d.siralama.map((u,i)=>row(`${['🥇','🥈','🥉'][i]||i+1+'.'} ${safeText(u.username)}`,(u.gain>=0?'+':'−')+fmt(Math.abs(u.gain)))).join('')+(d.sampiyonlar.length?'<h3>Şampiyonlar</h3>'+d.sampiyonlar.map(w=>row('🏆 '+safeText(w.username),safeText(w.season.replace(/(\d+)-W(\d+)/,'$1 · $2. hafta')))).join(''):'');
+}
+
+const view2=renderView;
+renderView=function(){
+  const el=$('view');
+  const page=(title,sub,id)=>{el.innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p><div class="grid" id="${id}"></div>`;};
+  if(current==='alliance'){page('Şirket birlikleri','Ortak kasa kurun, dev ihaleye girin.','alliances');loadAlliances();}
+  else if(current==='auction'){page('Açık artırma','Günde bir büyük lot.','auction');loadAuction();}
+  else if(current==='season'){page('Sezon','Bu haftaki net değer artışı. Her Pazartesi yeni sezon. Hiçbir şeyin silinmez.','season');loadSeason();}
+  else if(current==='news'){
+    const h=state.nextEventId!=null?HINTS[state.nextEventId]:'Piyasalar sakin.';
+    el.innerHTML=`<h2>Gazete</h2><p class="sub">Kulis haberleri. Doğru okuyan kazanır.</p><article class="card"><h3>${h}</h3></article>`;
+  }else{
+    view2();
+    if(current==='profile')el.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:10px"><h3>Başarımlar</h3>${BADGES.map(([i,a])=>`<p>${(state.badges||[]).includes(a)?i:'🔒'} ${a}</p>`).join('')}</div>`);
+  }
+};
+
+const handle2=handleAction;
+handleAction=async function(name){
+  if(!ready)return handle2(name);
+  const [cmd,arg]=name.split(':');
+  if(cmd==='acreate')return serverAction('birlik_kur',{p_ad:$('aName').value});
+  if(cmd==='ajoin')return serverAction('birlik_katil',{p_id:arg});
+  if(cmd==='agive')return serverAction('birlik_bagis',{p_tutar:Math.floor(Number($('aMoney').value))||0});
+  if(cmd==='abid'){const r=await supabaseClient.rpc('birlik_ihale');toast(r.error?r.error.message:r.data);render();return;}
+  if(cmd==='ashare')return serverAction('birlik_dagit',{});
+  if(cmd==='aleave'){if(confirm('Emin misin?'))return serverAction('birlik_ayril',{});return;}
+  if(cmd==='aoffer')return serverAction('artirma_teklif',{p_tutar:Math.floor(Number($('bid').value))||0});
+  const made=state.daily?.make||0,orders=state.daily?.order||0;
+  await handle2(name);
+  if((state.daily?.make||0)>made){state.totalMade=(state.totalMade||0)+1;commit();}
+  if((state.daily?.order||0)>orders){state.totalOrders=(state.totalOrders||0)+1;commit();}
+  checkBadges();
 };
 </script>
 </body>
