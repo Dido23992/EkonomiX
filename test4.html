@@ -1084,7 +1084,7 @@ async function loadAuction(){
 async function loadSeason(){
   const d=await call('sezon',{},'season');const el=$('season');if(!d||!el)return;
   const row=(a,b)=>`<div class="card"><div class="row"><strong>${a}</strong><span class="accent">${b}</span></div></div>`;
-  el.innerHTML=d.siralama.map((u,i)=>row(`${['🥇','🥈','🥉'][i]||i+1+'.'} ${safeText(u.username)}`,(u.gain>=0?'+':'−')+fmt(Math.abs(u.gain)))).join('')+(d.sampiyonlar.length?'<h3>Şampiyonlar</h3>'+d.sampiyonlar.map(w=>row('🏆 '+safeText(w.username),safeText(w.season))).join(''):'');
+  el.innerHTML=d.siralama.map((u,i)=>row(`${['🥇','🥈','🥉'][i]||i+1+'.'} ${safeText(u.username)}`,(u.gain>=0?'+':'−')+fmt(Math.abs(u.gain)))).join('')+(d.sampiyonlar.length?'<h3>Şampiyonlar</h3>'+d.sampiyonlar.map(w=>row('🏆 '+safeText(w.username),safeText(w.season.replace(/(\d+)-W(\d+)/,'$1 · $2. hafta')))).join(''):'');
 }
 
 const view2=renderView;
@@ -1093,7 +1093,7 @@ renderView=function(){
   const page=(title,sub,id)=>{el.innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p><div class="grid" id="${id}"></div>`;};
   if(current==='alliance'){page('Şirket birlikleri','Ortak kasa kurun, dev ihaleye girin.','alliances');loadAlliances();}
   else if(current==='auction'){page('Açık artırma','Günde bir büyük lot.','auction');loadAuction();}
-  else if(current==='season'){page('Sezon',new Date().toLocaleDateString('tr-TR',{month:'long',year:'numeric'})+' · bu ayki net değer artışı. Hiçbir şeyin silinmez.','season');loadSeason();}
+  else if(current==='season'){page('Sezon','Bu haftaki net değer artışı. Her Pazartesi yeni sezon. Hiçbir şeyin silinmez.','season');loadSeason();}
   else if(current==='news'){
     const h=state.nextEventId!=null?HINTS[state.nextEventId]:'Piyasalar sakin.';
     el.innerHTML=`<h2>Gazete</h2><p class="sub">Kulis haberleri. Doğru okuyan kazanır.</p><article class="card"><h3>${h}</h3></article>`;
