@@ -1,6 +1,40 @@
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.ico"
-    ]
+name: Build Ekonomix Windows EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Tauri CLI
+        uses: taiki-e/install-action@cargo-binstall
+
+      - name: Install tauri-cli binary
+        run: cargo binstall tauri-cli --version "^2" --no-confirm
+
+      - name: Generate placeholder icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src-tauri/icons | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap 256, 256
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([System.Drawing.Color]::FromArgb(30, 64, 175))
+          $bmp.Save("src-tauri/icons/icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose()
+          $bmp.Dispose()
+          cargo tauri icon src-tauri/icons/icon.png
+
+      - name: Build Windows Installer
+        run: cargo tauri build --bundles nsis
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekonomix-windows-setup
+          path: src-tauri/target/release/bundle/nsis/*.exe
