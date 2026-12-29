@@ -1,0 +1,32 @@
+{
+  "productName": "Ekonomix",
+  "version": "0.1.0",
+  "identifier": "com.ekonomix.app",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "devUrl": "https://vercel.app",
+    "frontendDist": "https://vercel.app"
+  },
+  "app": {
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "label": "main",
+        "title": "Ekonomix",
+        "url": "https://vercel.app",
+        "width": 1280,
+        "height": 720,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": []
+  }
+}
