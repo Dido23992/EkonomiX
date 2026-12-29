@@ -5,8 +5,8 @@
   "build": {
     "beforeDevCommand": "",
     "beforeBuildCommand": "",
-    "devUrl": "https://ekonoik-stasyon.vercel.app",
-    "frontendDist": "https://ekonoik-stasyon.vercel.app"
+    "devUrl": "https://ekonomik-stasyon.vercel.app",
+    "frontendDist": "https://ekonomik-stasyon.vercel.app"
   },
   "app": {
     "security": {
@@ -16,7 +16,7 @@
       {
         "label": "main",
         "title": "Ekonomix",
-        "url": "https://ekonoik-stasyon.vercel.app",
+        "url": "https://ekonomik-stasyon.vercel.app",
         "width": 1280,
         "height": 720,
         "resizable": true,
