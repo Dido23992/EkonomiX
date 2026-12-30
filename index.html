@@ -207,7 +207,7 @@ let onlineSession=null;
 <main class="app">
   <header>
     <div>
-      <div class="eyebrow e-old"</div><div class="eyebrow e-new">EkonomiX</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
+      <div class="eyebrow e-old">mobil ekonomi simülasyonu // v3</div><div class="eyebrow e-new">EkonomiX</div><div class="firm"><span id="firmName">Yeni Şirket</span><span id="firmZone">Merkez bölgesi</span></div>
       <h1>EkonomiX</h1>
     </div>
     <div class="wallet"><small>nakit</small><strong id="money">₺10.000</strong></div>
@@ -326,9 +326,7 @@ let chatChannel=null,isSendingChat=false,recoveryMode=false;
 const $=id=>document.getElementById(id);
 const fmt=n=>'₺'+Math.floor(Number(n)||0).toLocaleString('tr-TR');
 const storageKeyForUser=uid=>`${STORAGE_PREFIX}:${uid||'guest'}`;
-// KAYIT DURUMU
 let ready=false,loadedUser=null,loadingUser=null,dirty=false,changeNo=0,cloudStamp=null,savingPromise=null;
-// Telefona yedek: state + hangi bulut sürümüne dayandığı + gönderilmemiş değişiklik var mı
 const save=()=>{
   if(!ready||!loadedUser)return;
   writeStore(storageKeyForUser(loadedUser),JSON.stringify({v:2,state,stamp:cloudStamp,dirty}));
@@ -344,7 +342,6 @@ function setStatus(text,ok=true){
   const el=$('saveStatus');if(!el)return;
   el.textContent=text;el.style.color=ok?'var(--green)':'var(--red)';
 }
-// Her oyun değişikliğinden sonra çağrılır
 function commit(){
   if(!ready)return Promise.resolve(false);
   dirty=true;changeNo++;save();
@@ -414,7 +411,6 @@ async function writeCloud(){
     save();return true;
   }
   if(res.error&&res.error.code!=='23505')throw res.error;
-  // Buluttaki kayıt başka yerden değişmiş mi?
   const now=await readCloud(uid);
   if(now.error)throw now.error;
   if(uid!==loadedUser)return false;
@@ -490,7 +486,6 @@ async function loadOnlineState(session){
   onlineSession=session;
   const user=session.user;
   if(!recoveryMode&&$('authScreen'))$('authScreen').style.display='none';
-  // Token yenileme / sekmeye dönüş oyunu baştan yüklemesin
   if(loadedUser===user.id||loadingUser===user.id)return;
   loadingUser=user.id;ready=false;loadedUser=null;onlineProfile=null;
   setStatus('Kayıt yükleniyor...');
@@ -525,7 +520,6 @@ async function loadOnlineState(session){
   }catch(err){
     if(loadingUser!==user.id)return;
     loadingUser=null;
-    // Okuyamadan asla üstüne yazma; tekrar dene
     setStatus(`Kayıt yüklenemedi: ${err?.message||'bağlantı yok'}. Tekrar denenecek.`,false);
     setTimeout(()=>{if(onlineSession?.user?.id===user.id)loadOnlineState(onlineSession);},5000);
   }
@@ -852,7 +846,6 @@ $('saveNewPasswordBtn')?.addEventListener('click',e=>{e.preventDefault();saveRec
 $('authForm')?.addEventListener('submit',e=>{e.preventDefault();signIn();});
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  // Supabase kilitlenmesin diye işlemler callback dışında yapılır
   setTimeout(()=>{
     if(event==='PASSWORD_RECOVERY'){recoveryMode=true;$('authScreen').style.display='grid';$('recoveryBox').style.display='block';showAuthMessage('Yeni şifreni belirle.');if(session)loadOnlineState(session);return;}
     if(event==='SIGNED_OUT'){if(!recoveryMode)resetLocalSession();return;}
@@ -885,7 +878,6 @@ applyTheme(theme);
 render();
 </script>
 <script>
-// ===== YENİ ÖZELLİKLER =====
 const ITEMS={iron:'Çelik',parts:'Parça',machinery:'Araç'};
 const TASKS=[
   {id:'make',ad:'5 kez üretim yap',hedef:5,odul:1000,xp:40},
@@ -900,7 +892,6 @@ function daily(){
 const level=()=>1+Math.floor((state.xp||0)/100);
 const note=t=>{log(t);commit();};
 
-// Pasif üretim: her 10 dakika bir tur, en fazla 8 saat
 function pending(){
   const turns=state.factories?Math.min(48,Math.max(0,Math.floor((Date.now()-(state.lastCollect||Date.now()))/600000))):0;
   const iron=turns*Math.min(state.employees.worker,state.factories*5);
@@ -951,7 +942,6 @@ function toast(text){
 }
 setInterval(gameTick,5000);
 
-// Sunucu işlemleri (oyuncu pazarı)
 async function serverAction(fn,args){
   if(!await flush()){log('Önce kayıt tamamlanmalı, tekrar dene.');return;}
   const r=await supabaseClient.rpc(fn,args);
@@ -1015,7 +1005,6 @@ handleAction=async function(name){
   }
   if(cmd==='mbuy')return serverAction('pazar_al',{p_id:arg});
   if(cmd==='mcancel')return serverAction('pazar_iptal',{p_id:arg});
-  // İşe alırken bekleyen üretim önce toplanır
   if(name.startsWith('hire-')){if(!collect()){render();return;}state.lastCollect=Date.now();}
   const before={iron:state.iron,parts:state.parts,machinery:state.machinery,money:state.money};
   await baseHandle(name);
@@ -1027,7 +1016,6 @@ handleAction=async function(name){
 };
 </script>
 <script>
-// ===== GAZETE, BİRLİK, ARTIRMA, BAŞARIMLAR, SEZON =====
 const BADGES=[
   ['💰','İlk milyon',()=>state.money>=1000000],
   ['🏭','Sanayi devi',()=>state.factories>=10],
@@ -1049,7 +1037,6 @@ function checkBadges(){
 }
 setInterval(checkBadges,4000);
 
-// Büyüyen fabrika çizimi
 const baseSide=renderSide;
 renderSide=function(){
   baseSide();
@@ -1120,6 +1107,83 @@ handleAction=async function(name){
   if((state.daily?.order||0)>orders){state.totalOrders=(state.totalOrders||0)+1;commit();}
   checkBadges();
 };
+</script>
+<style>
+#tut{width:min(92vw,400px);height:min(86vh,540px);padding:0;border:1px solid var(--line);border-radius:22px;background:var(--panel2);color:var(--text);font-family:system-ui,sans-serif}
+#tut::backdrop{background:rgba(0,0,0,.75)}
+#tut .wrap{display:flex;flex-direction:column;height:100%;padding:16px}
+#tut .top,#tut .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+#tut .body{flex:1;overflow:auto;padding:4px 0}
+#tut h2{font-size:21px;margin:12px 0 6px}
+#tut p{font-size:14px;line-height:1.5;margin:0;color:var(--muted)}
+#tut .pic{background:var(--bg);border-radius:14px;padding:12px;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:7px;margin-top:10px}
+#tut .r{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+#tut .r b{color:var(--green);text-align:right}
+#tut .fake{background:var(--green);color:#101411;border-radius:999px;padding:9px;text-align:center;font-weight:600;font-size:13px}
+#tut button{border:1px solid var(--line);background:none;color:var(--text);border-radius:999px;padding:10px 18px;font:600 13px system-ui;cursor:pointer}
+#tut button.next{background:var(--green);border-color:var(--green);color:#101411}
+</style>
+<dialog id="tut" aria-labelledby="tutTitle"><div class="wrap">
+  <div class="top"><span id="tutCount"></span><button type="button" id="tutSkip">Kapat</button></div>
+  <div class="body" id="tutBody"></div>
+  <div class="nav"><button type="button" id="tutBack">Geri</button><button type="button" class="next" id="tutNext">İleri</button></div>
+</div></dialog>
+<script>
+(()=>{
+const TUT_VER=2;
+const r=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`;
+const btn=t=>`<div class="fake">${t}</div>`;
+const factory='<svg viewBox="0 0 320 110" width="100%" aria-hidden="true" fill="var(--green)"><circle cx="232" cy="28" r="7" opacity=".6"/><path d="M30 110V70l40-24v24l40-24v24l40-24v24h60V40h16v70zM262 110V46h18v64z"/></svg>';
+const STEPS=[
+ ['Hoş geldin patron','Küçük bir sermayeyle şirketini kurup büyüteceksin. Burada sadece oku, oyuna sonra dokunursun.',factory+r('Başlangıç paran','₺10.000')],
+ ['Önce arsa, sonra fabrika','Arsa Pazarı’ndan arsa al, Fabrika bölümünden fabrikanı kur. Arsa fabrikaya gider.',r('1. Arsa al','₺1.800')+r('2. Fabrika kur','₺3.500 + 1 arsa')+r('3. Hammadde al (10 ton)','₺500')+btn('Fabrika kur')],
+ ['Üretim zinciri','Malı işledikçe değerlenir. Hepsi Fabrika bölümünde.',r('10 ton hammadde','5 çelik')+r('2 çelik','1 parça')+r('3 parça + 5 ton ham','1 araç')+btn('Çelik erit')],
+ ['Satış','Ürettiğini sat, parayı kasaya koy. Marka kaydedersen araç daha pahalı gider.',r('5 çelik','₺750')+r('2 parça','₺900')+r('1 araç','₺2.200')+r('1 markalı araç','₺2.800')],
+ ['Bakım ve çalışanlar','Fabrika üretim yaptıkça aşınır, %100’de durur. Çalışanlar işi hızlandırır.',r('Bakım (aşınma sıfırlanır)','₺1.000 + 5 ham')+r('İşçi: fazladan çelik','₺100')+r('Mühendis: fazladan parça','₺250')+r('Yönetici: az aşınma','₺500')],
+ ['Depo ve siparişler','Sen yokken de üretim olur (en fazla 8 saat), Depo Toplama’dan maaş ödeyip alırsın. Siparişler yüksek fiyat verir ama süresi kısadır.',r('Depo Toplama','16 çelik · 2 parça')+r('Sipariş: 8 çelik','₺2.100 · 10 dk')+btn('Teslim et')+'<p>Sayılar örnektir.</p>'],
+ ['Borsa ve gazete','Hisseyi ucuzken al, pahalıyken sat. Gazete sıradaki sürprizin ipucunu verir: yangın, grev, çöküş, teşvik.',r('DEM Demir Sanayi','₺120')+r('TEK Teknoloji','₺260')+r('GIDA Anadolu Gıda','₺80')+r('Gazete','“Grev kapıda mı?”')],
+ ['Görev ve yarış','Günlük görevlerle para ve XP kazan. Sezon her Pazartesi yenilenir, malın mülkün silinmez.',r('5 üretim yap','₺1.000 + 40 XP')+r('Liderlik','En zengin 10')+r('Sezon','Haftanın en çok büyüyeni')],
+ ['Diğer oyuncular','Pazarda mal al sat, birlik kurup ortak ihaleye gir, günlük açık artırmaya teklif ver.',r('Oyuncu Pazarı','Fiyatı sen koy')+r('Birlik kurmak','₺5.000')+r('Açık Artırma','Her gün bir lot')],
+ ['Hazırsın','Sohbet, DM ve arkadaşlar menüde. Temanı Profil’den seç. Bu rehberi menüdeki “Nasıl oynanır” ile tekrar açabilirsin.',factory+btn('İlk işin: arsa al')]
+];
+let i=0;
+const box=$('tut');
+function draw(){
+  const [t,text,pic]=STEPS[i];
+  $('tutCount').textContent=`${i+1} / ${STEPS.length}`;
+  $('tutBody').innerHTML=`<div class="pic">${pic}</div><h2 id="tutTitle">${t}</h2><p>${text}</p>`;
+  $('tutBack').style.visibility=i?'visible':'hidden';
+  $('tutNext').textContent=i===STEPS.length-1?'Oyuna başla':'İleri';
+}
+function open(){i=0;draw();if(!box.open)box.showModal();}
+$('tutNext').onclick=()=>{if(i<STEPS.length-1){i++;draw();}else box.close();};
+$('tutBack').onclick=()=>{if(i){i--;draw();}};
+$('tutSkip').onclick=()=>box.close();
+box.addEventListener('close',()=>{if(ready&&state.tutorialSeen!==TUT_VER){state.tutorialSeen=TUT_VER;commit();}});
+
+const b=document.createElement('button');
+b.type='button';b.className='tab';b.textContent='Nasıl oynanır';
+b.onclick=()=>{$('mainMenu').classList.remove('open');open();};
+$('mainMenu').prepend(b);
+
+const baseRenderForTut=renderView;
+renderView=function(){
+  baseRenderForTut();
+  if(current==='profile'){
+    const el=$('view');
+    if(el&&!$('profileTutBtn')){
+      el.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:10px"><h3>Eğitim</h3><p style="margin-bottom:10px">Oyunun nasıl oynandığını adım adım tekrar incele.</p><button class="action" type="button" id="profileTutBtn">Eğitimi aç</button></div>`);
+      $('profileTutBtn').onclick=open;
+    }
+  }
+};
+
+let shownFor=null;
+setInterval(()=>{
+  if(ready&&!recoveryMode&&state.tutorialSeen!==TUT_VER&&shownFor!==loadedUser){shownFor=loadedUser;open();}
+  if(!ready&&box.open)box.close();
+},1000);
+})();
 </script>
 </body>
 </html>
